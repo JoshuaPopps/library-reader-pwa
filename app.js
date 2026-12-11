@@ -44,6 +44,19 @@ var EXAMPLE_TITLE = 'Example document — try the reader';
 var EXAMPLE_FILENAME = 'example-document.pdf';
 var MIN_SEARCH_LEN = 2;
 var MAX_SEARCH_RESULTS = 50;
+/* Adding a PDF holds ~3x its size in memory transiently (file buffer
+ * + pdf.js copy + stored blob), so very large files warn, and files
+ * past the cap are refused with a plain message instead of OOMing
+ * the phone mid-add. */
+var WARN_PDF_BYTES = 75 * 1024 * 1024;
+var MAX_PDF_BYTES = 200 * 1024 * 1024;
+
+function fileSizeVerdict(size) {
+  if (typeof size !== 'number' || !(size > 0)) return 'too-large';
+  if (size > MAX_PDF_BYTES) return 'too-large';
+  if (size > WARN_PDF_BYTES) return 'warn';
+  return 'ok';
+}
 
 /* ------------------------------------------------------------------ */
 /* Small pure helpers                                                  */
@@ -126,7 +139,7 @@ var EXAMPLE_PAGES = [
       '- Library tab: pick a PDF file from your device to add it.',
       '  The file is stored on this device only. It is never',
       '  uploaded, and it never leaves the device.',
-      '- Tap a book to open it. Swipe or use the page buttons.',
+      '- Tap a book to open it. Use Prev / Next, or Go to page.',
       '- The reader remembers the page you left off.',
       '',
       'Nothing in this example came from a book or a manual.'
@@ -398,6 +411,13 @@ function addBookmark(state, fields) {
     throw new Error('page must be between 1 and ' + book.pageCount);
   }
   var label = isNonEmptyString(fields.label) ? fields.label.trim() : 'Page ' + fields.page;
+  /* Duplicate = same book, same page, same label: return the one
+   * already there instead of stacking copies (double-tap safe).
+   * A different label on the same page is a different bookmark. */
+  for (var i = 0; i < state.bookmarks.length; i++) {
+    var x = state.bookmarks[i];
+    if (x.bookId === fields.bookId && x.page === fields.page && x.label === label) return x;
+  }
   var bm = {
     id: mintId(state.bookmarks, 'bm'),
     bookId: fields.bookId,
@@ -561,6 +581,78 @@ function importState(state, data) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Stored-state validation — corrupt-but-shaped storage must not      */
+/* brick startup. sanitizeState keeps every entry that validates,     */
+/* drops the rest, and reports how many were dropped so the browser   */
+/* layer can quarantine the raw value and warn.                       */
+/* ------------------------------------------------------------------ */
+
+function sanitizeState(parsed) {
+  if (!parsed || typeof parsed !== 'object' ||
+      !Array.isArray(parsed.books) || !Array.isArray(parsed.bookmarks) ||
+      !Array.isArray(parsed.notes)) {
+    return { state: emptyState(), dropped: 0, shaped: false };
+  }
+  var dropped = 0;
+  var books = [];
+  var bookById = {};
+  parsed.books.forEach(function (b) {
+    var ok = b && typeof b === 'object' && isNonEmptyString(b.id) &&
+      !bookById[b.id] && isNonEmptyString(b.title) &&
+      isNonEmptyString(b.fileName) &&
+      typeof b.size === 'number' && b.size > 0 && Math.floor(b.size) === b.size &&
+      isPosInt(b.pageCount);
+    if (!ok) { dropped++; return; }
+    var book = {
+      id: b.id, title: b.title, fileName: b.fileName, size: b.size,
+      pageCount: b.pageCount,
+      addedAt: (typeof b.addedAt === 'number' && isFinite(b.addedAt)) ? b.addedAt : 0,
+      lastPage: isPosInt(b.lastPage) ? Math.min(b.lastPage, b.pageCount) : 1
+    };
+    books.push(book);
+    bookById[book.id] = book;
+  });
+  var bookmarks = [];
+  var bmIds = {};
+  var bmKeys = {};
+  parsed.bookmarks.forEach(function (bm) {
+    var book = bm && bookById[bm.bookId];
+    var label = bm && isNonEmptyString(bm.label) ? bm.label
+      : (bm && isPosInt(bm.page) ? 'Page ' + bm.page : null);
+    var key = bm && (bm.bookId + '\u0000' + bm.page + '\u0000' + label);
+    var ok = bm && typeof bm === 'object' && isNonEmptyString(bm.id) &&
+      !bmIds[bm.id] && !!book && isPosInt(bm.page) && bm.page <= book.pageCount &&
+      !!label && !bmKeys[key];
+    if (!ok) { dropped++; return; }
+    bmIds[bm.id] = true;
+    bmKeys[key] = true;
+    bookmarks.push({
+      id: bm.id, bookId: bm.bookId, page: bm.page, label: label,
+      createdAt: (typeof bm.createdAt === 'number' && isFinite(bm.createdAt)) ? bm.createdAt : 0
+    });
+  });
+  var notes = [];
+  var ntIds = {};
+  parsed.notes.forEach(function (nt) {
+    var book = nt && bookById[nt.bookId];
+    var ok = nt && typeof nt === 'object' && isNonEmptyString(nt.id) &&
+      !ntIds[nt.id] && !!book && isPosInt(nt.page) && nt.page <= book.pageCount &&
+      isNonEmptyString(nt.text);
+    if (!ok) { dropped++; return; }
+    ntIds[nt.id] = true;
+    notes.push({
+      id: nt.id, bookId: nt.bookId, page: nt.page, text: nt.text,
+      createdAt: (typeof nt.createdAt === 'number' && isFinite(nt.createdAt)) ? nt.createdAt : 0
+    });
+  });
+  return {
+    state: { version: VERSION, books: books, bookmarks: bookmarks, notes: notes },
+    dropped: dropped,
+    shaped: true
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* Node export (the DOM layer below is browser-only)                   */
 /* ------------------------------------------------------------------ */
 
@@ -596,7 +688,11 @@ if (typeof module !== 'undefined' && module.exports) {
     removeNote: removeNote,
     counts: counts,
     exportState: exportState,
-    importState: importState
+    importState: importState,
+    sanitizeState: sanitizeState,
+    fileSizeVerdict: fileSizeVerdict,
+    WARN_PDF_BYTES: WARN_PDF_BYTES,
+    MAX_PDF_BYTES: MAX_PDF_BYTES
   };
 }
 
@@ -613,19 +709,59 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
     /* --- state (localStorage, metadata only) --- */
     var state = emptyState();
-    function loadState() {
-      try {
-        var raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        var parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.books) &&
-          Array.isArray(parsed.bookmarks) && Array.isArray(parsed.notes)) {
-          state = parsed;
-        }
-      } catch (e) { /* corrupt state: start empty, leave it alone */ }
+    var pendingLoadWarning = null;
+    function quarantineRaw(raw) {
+      /* Preserve the corrupt value under '<key>.corrupt' before any
+       * cleaned state overwrites it — never silently wipe it. */
+      try { localStorage.setItem(STORAGE_KEY + '.corrupt', raw); } catch (e) { /* full: warning still shows */ }
     }
+    function loadState() {
+      var raw = null;
+      try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return; }
+      if (!raw) return;
+      var parsed;
+      try { parsed = JSON.parse(raw); } catch (e) {
+        quarantineRaw(raw);
+        pendingLoadWarning = 'Saved library data was unreadable and was set aside ' +
+          '(kept under ' + STORAGE_KEY + '.corrupt). Starting with an empty library — ' +
+          'your PDF files in the browser database were not touched.';
+        return;
+      }
+      var clean = sanitizeState(parsed);
+      if (!clean.shaped) {
+        quarantineRaw(raw);
+        pendingLoadWarning = 'Saved library data had an unexpected shape and was set aside ' +
+          '(kept under ' + STORAGE_KEY + '.corrupt). Starting with an empty library — ' +
+          'your PDF files in the browser database were not touched.';
+        return;
+      }
+      state = clean.state;
+      if (clean.dropped > 0) {
+        quarantineRaw(raw);
+        pendingLoadWarning = clean.dropped + ' damaged ' +
+          (clean.dropped === 1 ? 'entry was' : 'entries were') +
+          ' removed from the saved library so the app can start. The original data is ' +
+          'kept under ' + STORAGE_KEY + '.corrupt.';
+        saveState(); /* persist the cleaned state; raw is quarantined */
+      }
+    }
+    var quotaWarned = false;
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* full: keep going in memory */ }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        quotaWarned = false;
+        return true;
+      } catch (e) {
+        /* Quota/full storage must be surfaced, not silent: changes
+         * would otherwise vanish on reload with no explanation.
+         * Warn once per failure streak, not on every keystroke. */
+        if (!quotaWarned) {
+          quotaWarned = true;
+          toast('Storage is full — changes are NOT being saved. Export a backup ' +
+            'from the Data tab, then delete a book to free space.', 8000);
+        }
+        return false;
+      }
     }
     loadState();
 
@@ -637,12 +773,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       if (text !== undefined && text !== null) n.textContent = text;
       return n;
     }
-    function toast(msg) {
+    function toast(msg, ms) {
       var t = $('toast');
       t.textContent = msg;
       t.classList.add('show');
       clearTimeout(toast._t);
-      toast._t = setTimeout(function () { t.classList.remove('show'); }, 4000);
+      toast._t = setTimeout(function () { t.classList.remove('show'); }, ms || 4000);
     }
     function esc(s) {
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -760,6 +896,16 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
         throw new Error('"' + file.name + '" is not a PDF file');
       }
+      var sizeVerdict = fileSizeVerdict(file.size);
+      if (sizeVerdict === 'too-large') {
+        throw new Error('"' + file.name + '" is ' + fmtSize(file.size) +
+          ' — over the ' + fmtSize(MAX_PDF_BYTES) + ' limit for adding on this device. ' +
+          'Split or compress the PDF first.');
+      }
+      if (sizeVerdict === 'warn') {
+        toast('Large file (' + fmtSize(file.size) + ') — adding "' + file.name +
+          '" may take a while and use a lot of memory.', 6000);
+      }
       var buf;
       try { buf = await file.arrayBuffer(); } catch (e) { throw new Error('could not read "' + file.name + '"'); }
       if (!isPdfBytes(new Uint8Array(buf, 0, 5))) {
@@ -767,7 +913,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       }
       var pdf;
       try {
-        pdf = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+        /* isEvalSupported:false — CVE-2024-4367 mitigation for vendored pdf.js 3.11.174 (crafted PDF -> JS in app origin). Every getDocument call must carry it. */
+        pdf = await pdfjsLib.getDocument({ data: buf.slice(0), isEvalSupported: false }).promise;
       } catch (e) {
         throw new Error('"' + file.name + '" could not be opened as a PDF');
       }
@@ -825,7 +972,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         var bytes = buildExamplePdf();
         if (!isPdfBytes(bytes)) throw new Error('the example could not be built');
         var blob = new Blob([bytes], { type: 'application/pdf' });
-        var pdf = await pdfjsLib.getDocument({ data: bytes.slice(0).buffer }).promise;
+        var pdf = await pdfjsLib.getDocument({ data: bytes.slice(0).buffer, isEvalSupported: false }).promise; // CVE-2024-4367 mitigation
         var pageCount = pdf.numPages;
         try { await pdf.destroy(); } catch (e) { /* already closed */ }
         var book = addBook(state, {
@@ -847,6 +994,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     var indexedCount = 0;
     var indexing = false;
     var renderToken = 0;
+    var openToken = 0;   /* bumped by closeBook + each openBook: stale opens lose */
+    var indexGen = 0;    /* bumped by closeBook + each startIndexing: stale loops stop */
     var zoomMode = 'fit';        /* 'fit' | '1' | '1.5' | '2' */
 
     function idb() { return window.LR_IDB || null; }
@@ -855,18 +1004,27 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       var book = findBook(state, id);
       if (!book) { toast('No such book.'); return; }
       if (!pdfjsLib) { toast('The PDF engine did not load — reload the app.'); return; }
-      closeBook();
+      closeBook(); /* bumps openToken, invalidating any in-flight open */
+      var token = ++openToken;
+      function stale() { return token !== openToken; }
       var blob;
       try {
         blob = await idb().getPdf(id);
-      } catch (e) { toast('Could not read the file from this device.'); return; }
+      } catch (e) { if (!stale()) toast('Could not read the file from this device.'); return; }
+      if (stale()) return; /* a newer open/close won */
       if (!blob) { toast('The file for "' + book.title + '" is gone — load it again.'); return; }
       var buf;
-      try { buf = await blob.arrayBuffer(); } catch (e) { toast('Could not read the file.'); return; }
+      try { buf = await blob.arrayBuffer(); } catch (e) { if (!stale()) toast('Could not read the file.'); return; }
+      if (stale()) return;
       var pdf;
       try {
-        pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-      } catch (e) { toast('"' + book.title + '" could not be opened.'); return; }
+        pdf = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise; // CVE-2024-4367 mitigation
+      } catch (e) { if (!stale()) toast('"' + book.title + '" could not be opened.'); return; }
+      if (stale()) {
+        /* Losing PDFDocumentProxy must be destroyed, not leaked. */
+        try { await pdf.destroy(); } catch (e) { /* already closed */ }
+        return;
+      }
       currentBook = book;
       currentPdf = pdf;
       currentPage = Math.min(Math.max(page || 1, 1), book.pageCount);
@@ -884,6 +1042,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
     function closeBook() {
       renderToken++;
+      openToken++;  /* any in-flight openBook is now stale */
+      indexGen++;   /* any in-flight indexing loop is now stale */
       if (currentPdf) {
         var p = currentPdf;
         currentPdf = null;
@@ -999,12 +1159,26 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     async function startIndexing() {
       if (!currentPdf || !currentBook || indexing) return;
       indexing = true;
+      /* Generation token + captured pdf/bookId: if another book is
+       * opened (or this one closed) mid-index, this loop must not
+       * write the new book's page text into this book's index, nor
+       * touch the new book's pageTexts/indexedCount/indexing flag.
+       * Checked after every await, before every shared-state write.
+       * The IndexedDB write itself uses the captured bookId and text
+       * extracted from the captured pdf, so it is correct for this
+       * book even if the user has moved on. */
+      var gen = ++indexGen;
+      var pdf = currentPdf;
       var bookId = currentBook.id;
       var total = currentBook.pageCount;
+      function stale() {
+        return gen !== indexGen || !currentBook || currentBook.id !== bookId;
+      }
       /* Reuse text already stored for this book, so a re-open does
        * not re-read every page. */
       try {
         var stored = await idb().getPageTexts(bookId);
+        if (stale()) return;
         Object.keys(stored || {}).forEach(function (k) {
           var p = +k;
           if (p >= 1 && p <= total && !(p in pageTexts)) {
@@ -1012,25 +1186,33 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
             indexedCount++;
           }
         });
-      } catch (e) { /* no stored text — extract it all */ }
+      } catch (e) { if (stale()) return; /* no stored text — extract it all */ }
       updateIndexStatus();
       var BATCH = 4;
       for (var start = 1; start <= total; start += BATCH) {
-        if (!currentPdf || currentBook.id !== bookId) return; /* book closed or changed */
+        if (stale()) return; /* book closed or changed: new owner keeps its state */
         for (var p = start; p < Math.min(start + BATCH, total + 1); p++) {
           if (p in pageTexts) continue;
+          var text;
           try {
-            var page = await currentPdf.getPage(p);
+            var page = await pdf.getPage(p);
+            if (stale()) return;
             var tc = await page.getTextContent();
-            var text = tc.items.map(function (it) { return it.str || ''; }).join(' ');
-            pageTexts[p] = text;
-            indexedCount++;
-            try { await idb().putPageText(bookId, p, text); } catch (e) { /* text stays in memory only */ }
-          } catch (e) { pageTexts[p] = ''; indexedCount++; }
+            if (stale()) return;
+            text = tc.items.map(function (it) { return it.str || ''; }).join(' ');
+          } catch (e) {
+            if (stale()) return;
+            text = '';
+          }
+          pageTexts[p] = text;
+          indexedCount++;
+          try { await idb().putPageText(bookId, p, text); } catch (e) { /* text stays in memory only */ }
+          if (stale()) return;
         }
         updateIndexStatus();
         await new Promise(function (r) { setTimeout(r, 0); });
       }
+      if (stale()) return;
       indexing = false;
       updateIndexStatus();
     }
@@ -1080,9 +1262,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     $('bookmark-btn').addEventListener('click', function () {
       if (!currentBook) { toast('Open a book first.'); return; }
       try {
+        var before = state.bookmarks.length;
         addBookmark(state, { bookId: currentBook.id, page: currentPage, label: '' });
         saveState();
-        toast('Bookmarked page ' + currentPage + '.');
+        toast(state.bookmarks.length === before
+          ? 'Page ' + currentPage + ' is already bookmarked.'
+          : 'Bookmarked page ' + currentPage + '.');
       } catch (e) { toast(e.message); }
     });
     $('note-form').addEventListener('submit', function (e) {
@@ -1291,8 +1476,17 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     });
 
     /* --- init --- */
+    /* SW update button (sw-update.js): without init() an installed
+     * PWA can run a stale version indefinitely — including missing
+     * security fixes. Same pattern as the other Pocket Garage apps. */
+    var swUpdate = (typeof PG_SWUpdate !== 'undefined')
+      ? PG_SWUpdate.init({ container: document.querySelector('.top') }) : null;
     renderLibrary();
     renderData();
     showView('library');
+    if (pendingLoadWarning) {
+      if (typeof console !== 'undefined' && console.warn) console.warn(pendingLoadWarning);
+      toast(pendingLoadWarning, 10000);
+    }
   })();
 }

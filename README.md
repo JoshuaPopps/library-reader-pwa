@@ -17,6 +17,10 @@ the titles, bookmarks, and notes in local storage.
   document the app can create by itself is the example document:
   three pages of instructions about the reader, generated on the
   device by `buildExamplePdf()`, clearly labeled as an example.
+  The Library tab also has a "Get the manuals" card: outbound links
+  to the legal places to buy the books (Haynes/Clymer, eBay and
+  ThriftBooks used copies, The Knee Slider, Harley's Service
+  Information Portal) — the app never ships or links a pirated copy.
 - **Reader tab** — the page on a canvas with a selectable text
   layer, prev/next, page jump, zoom (fit width / 100% / 150% /
   200%). Pages index in the background while you read, so search
