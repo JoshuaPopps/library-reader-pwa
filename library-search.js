@@ -1,12 +1,14 @@
 /* Pocket Garage — Ask the Library (semantic search, staged Dec 12 2026).
- * Calls Joshua's home Garage Mechanic API only when reachable (LAN/Tailscale).
+ * Calls the owner's home Garage Mechanic API only when reachable (LAN/VPN).
+ * No home address is baked in — the endpoint is set once in settings and
+ * kept in this browser's local storage.
  * No library text, passages, or embeddings are baked into this app — public /
  * offline visitors get a graceful "available at home" state. Specs/torques
  * shown come only from the cited passages returned by the home server. */
 (function () {
   "use strict";
   var LS_KEY = "pg-library-endpoint";
-  var DEFAULT_ENDPOINT = "http://192.168.1.66:8899";
+  var DEFAULT_ENDPOINT = "";
 
   function endpoint() {
     try { return (localStorage.getItem(LS_KEY) || DEFAULT_ENDPOINT).replace(/\/+$/, ""); }
@@ -55,7 +57,7 @@
       "<p class='pgl-note'>Describe the symptom in plain English — <em>“pops on decel”</em>, " +
       "<em>“knucklehead oil pump”</em> — and your home library (manuals, Easyriders, Tech Tips) " +
       "answers with cited pages. Search runs on your home server, so this works on your " +
-      "Wi-Fi or Tailscale, not out in the wild.</p>" +
+      "Wi-Fi or VPN, not out in the wild.</p>" +
       "<div class='pgl-row'><input type='text' class='pgl-q' placeholder='What is it doing?' " +
       "aria-label='Library search question'><button type='button' class='pgl-go'>Search</button></div>" +
       "<div class='pgl-examples'>" +
@@ -65,11 +67,11 @@
       }).join("") + "</div>" +
       "<p class='pgl-status' role='status'></p><div class='pgl-results'></div>" +
       "<details><summary>Home server settings</summary>" +
-      "<p class='pgl-note'>Garage Mechanic address. Default is the Umbrel on your LAN; " +
-      "use your Tailscale name/IP away from home. Note: browsers block an HTTPS page " +
-      "calling a plain-HTTP address — for the published app, point this at an HTTPS " +
-      "(Tailscale Serve) address.</p>" +
-      "<div class='pgl-row'><input type='url' class='pgl-ep' aria-label='Garage Mechanic endpoint'>" +
+      "<p class='pgl-note'>Garage Mechanic address — enter your home server " +
+      "address once (it stays in this browser, never in the published app). " +
+      "Note: browsers block an HTTPS page calling a plain-HTTP address — for " +
+      "the published app, point this at an HTTPS address.</p>" +
+      "<div class='pgl-row'><input type='url' class='pgl-ep' placeholder='https://your-home-server.example' aria-label='Garage Mechanic endpoint'>" +
       "<button type='button' class='pgl-save'>Save</button></div></details>";
 
     var q = el.querySelector(".pgl-q"), go = el.querySelector(".pgl-go"),
@@ -98,6 +100,7 @@
     function search() {
       var query = q.value.trim();
       if (!query) { setStatus("Type a symptom or question first.", "bad"); return; }
+      if (!endpoint()) { setStatus("Set your home server address in settings below first — it is not baked into the published app.", "bad"); return; }
       go.disabled = true; setStatus("Asking the library…"); results.innerHTML = "";
       var url = endpoint() + "/search?mode=hybrid&q=" + encodeURIComponent(query);
       var ctl = ("AbortController" in window) ? new AbortController() : null;
@@ -111,8 +114,8 @@
         .catch(function () {
           var mixed = location.protocol === "https:" && endpoint().indexOf("http://") === 0;
           setStatus(mixed
-            ? "Library search is available at home — this HTTPS page can't call the plain-HTTP home server. Set an HTTPS (Tailscale Serve) address in settings below."
-            : "Library search is available at home — couldn't reach the Garage Mechanic server. Check Wi-Fi/Tailscale and the address in settings below.", "bad");
+            ? "Library search is available at home — this HTTPS page can't call the plain-HTTP home server. Set an HTTPS address in settings below."
+            : "Library search is available at home — couldn't reach the Garage Mechanic server. Check Wi-Fi/VPN and the address in settings below.", "bad");
         })
         .then(function () { go.disabled = false; if (timer) clearTimeout(timer); });
     }
@@ -128,6 +131,7 @@
     });
 
     /* Reachability probe — quiet, sets expectations before first search. */
+    if (!endpoint()) { setStatus("Library search runs on your home server — set its address in settings below to connect.", "bad"); return; }
     fetch(endpoint() + "/health").then(function (r) { return r.json(); }).then(function (h) {
       if (h && h.ok) setStatus("Home library connected" + (h.semantic && h.semantic.rows ? " — " + h.semantic.rows.toLocaleString() + " passages indexed." : "."), "ok");
     }).catch(function () {
