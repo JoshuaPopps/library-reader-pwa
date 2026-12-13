@@ -121,7 +121,11 @@
   </section>
 
   <!-- DATA -->
-  <section id="view-data" class="view">
+  <section id="view-ask" class="view">
+  <div data-library-search></div>
+</section>
+
+<section id="view-data" class="view">
     <h2>Your data</h2>
     <p class="muted">No account, no server, no sync. Your books live in this browser's storage — the PDFs in IndexedDB, the titles, bookmarks, and notes in local storage. Back them up with Export.</p>
     <p id="data-counts" class="card"></p>
@@ -150,6 +154,7 @@
   <button class="navbtn active" data-view="library">Library</button>
   <button class="navbtn" data-view="reader">Reader</button>
   <button class="navbtn" data-view="notes">Notes</button>
+  <button class="navbtn" data-view="ask">Ask</button>
   <button class="navbtn" data-view="data">Data</button>
 </nav>
 
@@ -157,6 +162,7 @@
 <script src="vendor/pdf.min.js"></script>
 <script src="sw-update.js"></script>
 <script src="idb.js"></script>
+<script src="library-search.js"></script>
 <script src="app.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
