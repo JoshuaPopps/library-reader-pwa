@@ -226,7 +226,7 @@ function sampleState() {
     appSrc.indexOf("STORAGE_KEY + '.corrupt'") >= 0);
   check('quota failure is surfaced, not silent',
     appSrc.indexOf('Storage is full') >= 0);
-  check('sw.js cache is library-reader-v6', swSrc.indexOf('library-reader-v6') >= 0);
+  check('sw.js cache is library-reader-v7', swSrc.indexOf('library-reader-v7') >= 0);
   check('sw.js activate deletes only own-prefix caches',
     swSrc.indexOf("k !== CACHE && k.indexOf('library-reader-') === 0") >= 0);
   check('styles.css embeds self-hosted fonts (precached with shell)',
