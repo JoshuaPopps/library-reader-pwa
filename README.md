@@ -1,5 +1,9 @@
 # Library Reader
 ![library-reader-pwa screenshot](docs/screenshots/library-reader-pwa.png)
+## How to use
+
+**[Step-by-step walkthrough with pictures](docs/WALKTHROUGH.md)**
+
 
 
 Bring your own manual. Load a PDF from your device, read it page by
