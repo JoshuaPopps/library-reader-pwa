@@ -1,14 +1,14 @@
 /* Pocket Garage — Ask the Library (semantic search, staged Dec 12 2026).
  * Calls the owner's home Garage Mechanic API only when reachable (LAN/VPN).
- * Default endpoint is the owner's Tailscale Serve HTTPS address (tailnet-
- * only, unreachable off-tailnet); settings can override it per browser.
+ * No default endpoint is baked in; each user sets their own server
+ * address in Settings (stored per browser).
  * No library text, passages, or embeddings are baked into this app — public /
  * offline visitors get a graceful "available at home" state. Specs/torques
  * shown come only from the cited passages returned by the home server. */
 (function () {
   "use strict";
   var LS_KEY = "pg-library-endpoint";
-  var DEFAULT_ENDPOINT = "https://umbrel.tail1faf6f.ts.net:8443";
+  var DEFAULT_ENDPOINT = ""; // set your own library server endpoint in Settings
 
   function endpoint() {
     try { return (localStorage.getItem(LS_KEY) || DEFAULT_ENDPOINT).replace(/\/+$/, ""); }

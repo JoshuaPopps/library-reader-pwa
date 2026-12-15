@@ -1,10 +1,4 @@
 # Library Reader
-![library-reader-pwa screenshot](docs/screenshots/library-reader-pwa.png)
-## How to use
-
-**[Step-by-step walkthrough with pictures](docs/WALKTHROUGH.md)**
-
-
 
 Bring your own manual. Load a PDF from your device, read it page by
 page, search it, bookmark it — fully offline, nothing uploaded, no
@@ -89,3 +83,7 @@ and reads clearly as a book.
   no failed requests (Google Fonts tolerated).
 
 See `TESTING.md` for how to run them.
+
+## Disclaimer
+
+Independent project. Not affiliated with or endorsed by Harley-Davidson, S&S Cycle, Keihin, or Clymer. All trademarks belong to their owners.
