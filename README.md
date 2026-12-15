@@ -1,4 +1,6 @@
 # Library Reader
+![library-reader-pwa screenshot](docs/screenshots/library-reader-pwa.png)
+
 
 Bring your own manual. Load a PDF from your device, read it page by
 page, search it, bookmark it — fully offline, nothing uploaded, no
