@@ -1,8 +1,8 @@
-/* Pocket Garage — Bike Picker (v3, Dec 20 2026).
+/* Pocket Garage — Bike Picker (v4, Dec 20 2026).
    "What do you ride?" One question per screen: family -> year ->
    trim -> done. Canonical copy: vendor verbatim, do not fork.
    Load after bike-families.js and bike-art.js. No dependencies
-   beyond those two, offline-safe, phone-first. v3: family cards
+   beyond those two, offline-safe, phone-first. v4: family cards
    and the year/done hero show a lazy same-origin family photo
    (photos/<family-id>.webp in the landing tree) over the
    silhouette, which stays as the offline/error fallback; a
@@ -35,13 +35,13 @@
   var Art = root.PG_BikeArt ||
     (typeof require !== "undefined" ? require("./bike-art.js") : null);
 
-  /* ---------- family photos (v3) ----------
+  /* ---------- family photos (v4) ----------
      One representative photo per family where we have a verified
      free-license pick (Joshua's best picks, Dec 20 2026). Files ship
      ONCE, in the landing tree at photos/<family-id>.webp; every other
      app lazy-loads the same-origin file. No precache entry: offline
      or missing file falls back to the silhouette underneath.
-     FXR / Dyna / Touring have no verified photo — silhouette only.
+     All ten families now have a verified photo.
      Credits links are plain <a href>, fetched only on tap; the
      photos themselves are same-origin. Zero third-party requests.
      Keep this map in sync with bike-hero.js (tests cross-check). */
@@ -74,7 +74,22 @@
     "late-shovel": { caption: "Shovelhead bobber (custom)",
       author: "Dave_S. from Witney, England", license: "CC BY 2.0",
       licenseUrl: "https://creativecommons.org/licenses/by/2.0",
-      source: "https://commons.wikimedia.org/wiki/File:Shovelhead_bobber_at_2012_Helsinki_Motorcycle_Show_(6828169911).jpg" }
+      source: "https://commons.wikimedia.org/wiki/File:Shovelhead_bobber_at_2012_Helsinki_Motorcycle_Show_(6828169911).jpg" },
+    "evo-fxr": { caption: "1992 FXRS (custom)", author: "Maggi1109",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+      source: "https://commons.wikimedia.org/wiki/File:Harley_Davidson_FXRS.jpg",
+      note: "share-alike applies to the photo" },
+    "evo-touring": { caption: "1998 Road Glide (museum)",
+      author: "Michael Barera", license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+      source: "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Museum_May_2024_20_(1998_FLTRI_Road_Glide--OHV_V-Twin).jpg",
+      note: "share-alike applies to the photo" },
+    "evo-dyna": { caption: "Dyna Wide Glide (Evolution)", author: "Cjp24",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+      source: "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Dyna_Wide_Glide.jpg",
+      note: "share-alike applies to the photo" }
   };
   function photoFor(familyId) {
     var p = PHOTOS[familyId];
@@ -206,7 +221,7 @@
   var pure = { initialState: initialState, reduce: reduce,
                screenModel: screenModel, PHOTOS: PHOTOS,
                photoFor: photoFor, photoUrl: photoUrl,
-               credits: credits, version: "3" };
+               credits: credits, version: "4" };
   if (typeof module !== "undefined" && module.exports) module.exports = pure;
   if (typeof document === "undefined") { root.PG_BikePicker = pure; return; }
 

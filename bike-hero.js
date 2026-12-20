@@ -1,4 +1,4 @@
-/* Pocket Garage — Bike Hero Photo (v3, Dec 20 2026).
+/* Pocket Garage — Bike Hero Photo (v4, Dec 20 2026).
    "When someone adds a picture of their bike, make it the hero picture."
    Shared layer for all Pocket Garage PWAs + landing; vendor verbatim,
    do not fork. Load after polish.js (any order works; no dependencies).
@@ -14,12 +14,11 @@
      keyed by bike key. Same origin across Pocket Garage apps, so a
      photo added in one tool is the hero in every tool. Never uploaded,
      no account, no tracking, works offline.
-   - No user photo: the family's representative photo (v3; lazy,
+   - No user photo: the family's representative photo (v4; lazy,
      same-origin photos/<family-id>.webp from the landing tree, no
      precache entry) over the family's silhouette art, with a small
      caption credit line; missing/offline falls back to the art.
-     Families without a verified photo (FXR/Dyna/Touring) keep the
-     art alone. A user photo always overrides both; the user-photo
+     All ten families have a verified photo; art is the fallback. A user photo always overrides both; the user-photo
      path is unchanged.
    - Replace/remove anytime. Photos whose bike was deleted from the
      roster are pruned on load (deleting the profile deletes the photo).
@@ -37,13 +36,13 @@
     'documents-renewals-selected-bike', 'library-reader-selected-bike',
     'pocket-garage-selected-bike'];
 
-  /* ---------- family photos (v3) ----------
+  /* ---------- family photos (v4) ----------
      One representative photo per family where we have a verified
      free-license pick (Joshua's best picks, Dec 20 2026). Files ship
      ONCE, in the landing tree at photos/<family-id>.webp; every other
      app lazy-loads the same-origin file. No precache entry: offline
      or missing file falls back to the silhouette underneath.
-     FXR / Dyna / Touring have no verified photo — silhouette only.
+     All ten families now have a verified photo.
      Credits links are plain <a href>, fetched only on tap; the
      photos themselves are same-origin. Zero third-party requests.
      Keep this map in sync with bike-picker.js (tests cross-check). */
@@ -76,7 +75,22 @@
     "late-shovel": { caption: "Shovelhead bobber (custom)",
       author: "Dave_S. from Witney, England", license: "CC BY 2.0",
       licenseUrl: "https://creativecommons.org/licenses/by/2.0",
-      source: "https://commons.wikimedia.org/wiki/File:Shovelhead_bobber_at_2012_Helsinki_Motorcycle_Show_(6828169911).jpg" }
+      source: "https://commons.wikimedia.org/wiki/File:Shovelhead_bobber_at_2012_Helsinki_Motorcycle_Show_(6828169911).jpg" },
+    "evo-fxr": { caption: "1992 FXRS (custom)", author: "Maggi1109",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+      source: "https://commons.wikimedia.org/wiki/File:Harley_Davidson_FXRS.jpg",
+      note: "share-alike applies to the photo" },
+    "evo-touring": { caption: "1998 Road Glide (museum)",
+      author: "Michael Barera", license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+      source: "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Museum_May_2024_20_(1998_FLTRI_Road_Glide--OHV_V-Twin).jpg",
+      note: "share-alike applies to the photo" },
+    "evo-dyna": { caption: "Dyna Wide Glide (Evolution)", author: "Cjp24",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+      source: "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Dyna_Wide_Glide.jpg",
+      note: "share-alike applies to the photo" }
   };
   function photoFor(familyId) {
     var p = PHOTOS[familyId];
@@ -136,7 +150,7 @@
   var pure = { scaleDims: scaleDims, pickActiveBike: pickActiveBike,
     orphanKeys: orphanKeys, MAX_DIM: MAX_DIM, PHOTOS: PHOTOS,
     photoFor: photoFor, photoUrl: photoUrl, credits: credits,
-    familyPhotoForBike: familyPhotoForBike, version: '3' };
+    familyPhotoForBike: familyPhotoForBike, version: '4' };
   if (typeof module !== 'undefined' && module.exports) module.exports = pure;
   if (typeof document === 'undefined') return;
 
