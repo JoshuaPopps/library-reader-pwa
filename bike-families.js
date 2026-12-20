@@ -3853,10 +3853,603 @@
         }) };
     });
     return { family: clone(f), sections: sections,
-             conflicts: clone(f.conflicts || []),
+             conflicts: clone(f.conflicts || []), webFacts: clone(f.webFacts || []),
              gaps: clone(f.gaps || []),
              sourceNote: f.sourceNote || "" };
   }
+
+  /* ---- Web facts sweep (Dec 20, 2026) ----
+     24 WEB facts from lane1-web-facts.json (source of truth for this
+     block). Provenance is WEB on every one; library/manual facts
+     outrank them where both exist. Conflicts are flagged, never
+     averaged. Aftermarket numbers (CV Performance rejet kits, Feuling
+     pushrod lengths) are labeled aftermarket, never stock. Anything
+     the sweep could not fill stays NOT IN LIBRARY (see WEB_UNFILLED). */
+  var WEB_FACTS = [
+ {
+  "id": "tc88-2006-scope",
+  "topic": "TC88 2006",
+  "fact": "Carbureted TC88 scope",
+  "value": "2006 was the last carbureted year across the Harley line; EFI became standard on all models for 2007. Carbureted 2006 Softail/Dyna/Touring are the non-EFI variants (EFI was already optional/standard on some earlier models).",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.harley-davidson.com/us/en/content/expert-advice/motorcycle-carburetors-fuel-injection.html",
+   "https://powersportsbusiness.com/features/2006/08/14/h-d-offers-new-models-engine-august-14-2006/"
+  ],
+  "confidence": "high (authoritative H-D + contemporaneous trade press)",
+  "conflict": "none",
+  "fills": "Batch B TC88 Softail 2006 delta; Diagnostics carb card year scope",
+  "note": "",
+  "families": [
+   "tc88-softail"
+  ]
+ },
+ {
+  "id": "tc88-2006-jetting",
+  "topic": "TC88 2006 jetting",
+  "fact": "Factory-baseline CV40 jetting, carbureted TC88 (incl. 2006)",
+  "value": "Main jet 190, pilot/slow jet 45. This matches the library's 2000-2005 Softail table (main 190 / pilot 45, softail-00-05) and independent web sources naming 45/190 as OEM Twin Cam jetting; CV Performance's 1999-2006 TC88 rejet kit retains a 190 main (with a richer 48 pilot, aftermarket).",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.hdforums.com/forum/softail-models/1352318-should-i-do-the-carb-also.html",
+   "https://www.hdtimeline.com/threads/twin-cam-cv-carb-rejet-suggestions.764/",
+   "https://cv-performance.com/harley-rejet-kit"
+  ],
+  "confidence": "medium-high (two independent web sources + manufacturer kit + continuity with library 2000-05 table; no 2006 factory table seen)",
+  "conflict": "California/HDI 2006 variants not verified \u2014 do not present 190/45 as all-market. Mixture-screw turns and needle code for 2006 not verified.",
+  "fills": "Batch B TC88 2006 jetting NOT IN LIBRARY",
+  "note": "Label WEB. Float level for 2006 specifically remains unverified (library 2000-05: 0.413-0.453 in \u2014 do not silently extend).",
+  "families": [
+   "tc88-softail"
+  ]
+ },
+ {
+  "id": "xl-883-2004-06-jetting",
+  "topic": "Sportster 2004-06 jetting",
+  "fact": "XL883 domestic (49-state) factory CV40 jetting 2004-2006",
+  "value": "Carb 27490-04; main 175 / slow 42; needle N9EY (28027-04). Applies XL883/XL883C 2004-06, XL883L/XL883R 2005-06 as listed.",
+  "provenance": "WEB",
+  "sources": [
+   "https://sportsterpedia.com/techtalk:evo:carb01"
+  ],
+  "confidence": "high for a web source (compiled from H-D parts catalogs, with carb/jet/needle part numbers; single compilation \u2014 cross-check against a parts catalog before treating as factory-table grade)",
+  "conflict": "none in source",
+  "fills": "Batch B Sportster 2004-06 jetting NOT IN LIBRARY",
+  "note": "",
+  "families": [
+   "sportster-rubber"
+  ]
+ },
+ {
+  "id": "xl-1200-2004-06-jetting",
+  "topic": "Sportster 2004-06 jetting",
+  "fact": "XL1200 domestic factory CV40 jetting 2004-2006",
+  "value": "2004: carb 27731-04, main 180 / slow 42, needle N4NN (28026-04). 2005-2006: same carb/needle, main 185 / slow 42. XL1200C and XL1200R listed.",
+  "provenance": "WEB",
+  "sources": [
+   "https://sportsterpedia.com/techtalk:evo:carb01",
+   "https://www.hdforums.com/forum/sportster-models/36124-jetting-confusion.html"
+  ],
+  "confidence": "high (parts-catalog compilation; a 2006 XL1200C owner thread independently reports stock 42 slow / 170 main as-found \u2014 see conflict)",
+  "conflict": "CONFLICT NOTE: one owner reported 170 main as-found on a 2006 1200C (bike may have been rejetted/used); parts-catalog compilation says 185. Publish 185 with WEB label, flag as-found reports vary.",
+  "fills": "Batch B Sportster 2004-06 jetting",
+  "note": "",
+  "families": [
+   "sportster-rubber"
+  ]
+ },
+ {
+  "id": "xl-ca-hdi-2004-06",
+  "topic": "Sportster 2004-06 jetting",
+  "fact": "California and HDI Sportster jetting deltas",
+  "value": "CA XL883: 2004 main 185/42, 2005-06 main 180/42 (carb 27495-04, needle N4NN). CA XL1200C/R 2004-06: 185/42 (27732-04). HDI XL883 2004-06: 165/42 (27465-04, needle N9EY).",
+  "provenance": "WEB",
+  "sources": [
+   "https://sportsterpedia.com/techtalk:evo:carb01"
+  ],
+  "confidence": "medium-high (same compilation)",
+  "conflict": "HDI XL1200 2004-06 row not extracted \u2014 unfilled.",
+  "fills": "Batch B Sportster market deltas",
+  "note": "Jets selected for below 4,000 ft per source note.",
+  "families": [
+   "sportster-rubber"
+  ]
+ },
+ {
+  "id": "cvp-rejet-not-stock",
+  "topic": "CV40 tuning (aftermarket)",
+  "fact": "CV Performance rejet-kit jet sizes (NOT factory stock)",
+  "value": "TC88 1999-2006: 48 pilot / 190 main. XL1200 2004-06: 46/185. XL883 1989-2006: 44/175. Manufacturer states kits correct lean stock jetting.",
+  "provenance": "WEB",
+  "sources": [
+   "https://cv-performance.com/harley-rejet-kit"
+  ],
+  "confidence": "high (manufacturer)",
+  "conflict": "none \u2014 but must never be rendered as stock jetting",
+  "fills": "Diagnostics carb tuning card (aftermarket lane)",
+  "note": "Useful corroboration that TC88/XL1200 stock mains are 190/185 respectively.",
+  "families": [
+   "tc88-softail",
+   "sportster-rubber",
+   "evo-sportster"
+  ]
+ },
+ {
+  "id": "linkert-m74b-venturi",
+  "topic": "Linkert depth",
+  "fact": "M74B bore and venturi",
+  "value": "1-1/2 in carburetor body/throttle shaft size; venturi 1-5/16 in (OEM 27363-41).",
+  "provenance": "WEB",
+  "sources": [
+   "http://www.vtwinmfg.com/Instructions/35/35-0079.pdf",
+   "https://www.revzilla.com/motorcycle/v-twin-mfg-1-516-venturi-for-harley-fl-1941-1965"
+  ],
+  "confidence": "high (parts list + retailer fitment agreeing)",
+  "conflict": "One restorer reports correct venturi as 1.325 in \u2014 treat as measured/rounded vs nominal 1-5/16 (1.3125); flag, do not average.",
+  "fills": "Batch A Knucklehead / Panhead-era Linkert card",
+  "note": "",
+  "families": [
+   "knucklehead"
+  ]
+ },
+ {
+  "id": "linkert-m75",
+  "topic": "Linkert depth",
+  "fact": "M-75 identity",
+  "value": "M-75 is a 1-1/2 in Linkert using the same 1-5/16 in venturi family (listed for M25/M45/M45A/M74/M74B/M75); main nozzle OEM 27331-41, listed FL 1941-1950. Factory 1940-47 manual (library) lists M-75 as optional for 1942-47 FL vs M-35 standard.",
+  "provenance": "WEB",
+  "sources": [
+   "https://jwboon.com/dbhtml/catalog/Bool_AND/keywords_Colony/Section_inlet",
+   "https://deadbeatcustoms.com/harley-carburetor-and-fuel-injection/?sort=alphadesc&page=15&srsltid=AfmBOooUbdWcyu8N_B6QxS4zHPDnvMwWNCXYe9FgFCfe4GUfJ1rZk-29",
+   "https://www.wwag.com/en/into-the-wilderness"
+  ],
+  "confidence": "medium-high (multiple parts listings)",
+  "conflict": "M-75 fixed-jet size not verified \u2014 do not assign #19 to M-75. M74B remains later/fitted carb on a Knucklehead, not factory 1947 baseline (existing conflict stands).",
+  "fills": "Batch A Knucklehead carb",
+  "note": "",
+  "families": [
+   "knucklehead"
+  ]
+ },
+ {
+  "id": "linkert-jet-orifice",
+  "topic": "Linkert depth",
+  "fact": "Fixed-jet orifice sizes #17 and #19",
+  "value": "#17 jet: 0.076 in orifice (OEM 27317-50, listed F/FL 1950-51 M45A/M74). #19 jet: 0.082 in orifice (OEM 27318-51, listed F/FL 1952-65 M61B/M74/M74B).",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.wwag.com/en/into-the-wilderness"
+  ],
+  "confidence": "medium (single manufacturer/retailer listing, part numbers given)",
+  "conflict": "none",
+  "fills": "Linkert card depth beyond '#19 stock'",
+  "note": "Reinforces #19 is a 1952+ Panhead-era fitment, consistent with M74B-on-Knuckle being a later swap.",
+  "families": [
+   "knucklehead"
+  ]
+ },
+ {
+  "id": "linkert-float",
+  "topic": "Linkert depth",
+  "fact": "Float level",
+  "value": "1/4 in from top of float bowl (bowl inverted, measured opposite the float valve). Replacement-float maker guidance quoted in AMCA forum: set Durable floats to book spec 1/4 in.",
+  "provenance": "WEB",
+  "sources": [
+   "https://forum.antiquemotorcycle.org/bboard/forum/technical-discussions-harley-davidson/pan-heads/7623-linkert-m74b-float-level",
+   "https://www.hydra-glide.net/phpBB3/viewtopic.php?p=12848&sid=e60210a7469ecf09e033e8faadc1c0bc"
+  ],
+  "confidence": "medium-high (two independent forum sources, one citing manual/book spec)",
+  "conflict": "Float offset ~1/16 in off-center appears in one tuning guide only \u2014 medium-low, label as guide practice.",
+  "fills": "Linkert card",
+  "note": "",
+  "families": [
+   "knucklehead"
+  ]
+ },
+ {
+  "id": "linkert-needle-starts",
+  "topic": "Linkert depth",
+  "fact": "Needle starting points \u2014 CONFLICTED, practice not spec",
+  "value": "Sources disagree: (a) tuning guide: low-speed 4 turns out, high-speed 2 turns (trimmer 1 turn); (b) M74B forum advice: low 5 turns, high 3/4 turn; (c) quoted 1959-69 factory manual: low 5 turns, high 2 turns; (d) one owner ran 3 and 3. All are starting points to be trimmed by ear/road test.",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.hydra-glide.net/phpBB3/viewtopic.php?p=91685&sid=ef07dfa6660e27f0f6afaec15d2ec33e",
+   "https://www.hydra-glide.net/phpBB3/viewtopic.php?p=12848&sid=e60210a7469ecf09e033e8faadc1c0bc"
+  ],
+  "confidence": "medium that conflict is real",
+  "conflict": "CONFLICT \u2014 publish as a range of starting points with provenance, never as one factory number. Fixed-jet carbs: high-speed needle/trimmer role differs.",
+  "fills": "Linkert card",
+  "note": "",
+  "families": [
+   "knucklehead"
+  ]
+ },
+ {
+  "id": "sag-progressive",
+  "topic": "Suspension sag",
+  "fact": "Progressive rear-shock ride sag (manufacturer)",
+  "value": "Approximately 1 in of rear sag from full extension with rider(s) aboard (444 and 970 series sheets); Air Dragger (FLH/FLT 80-08): 1.0-1.2 in; Scout 970 variant: 1.0-1.25 in. Measure axle-center to a fixed fender/frame point, extended vs loaded.",
+  "provenance": "WEB",
+  "sources": [
+   "https://images.motorcycleid.com/progressive-suspension/items/pdf/444-series-rear-shocks-installation-instructions-noindex.pdf",
+   "http://www.revzilla.com/assets/0000/5310/progressive970_series_shocks_for_harley_dyna19912013.pdf",
+   "https://www.revzilla.com/assets/0000/7854/progressive_suspension_air_dragger_shocks_for_harley_touring19842014.pdf"
+  ],
+  "confidence": "high (manufacturer instruction sheets; corroborates Progressive 494 sheet already in library)",
+  "conflict": "Model-specific variants differ (1.0 vs 1.0-1.2 vs 1.0-1.25) \u2014 present by shock model, not one universal number.",
+  "fills": "Diagnostics suspension/sag card",
+  "note": "",
+  "families": [
+   "evo-softail",
+   "evo-fxr",
+   "evo-touring"
+  ]
+ },
+ {
+  "id": "sag-racetech",
+  "topic": "Suspension sag",
+  "fact": "Street sag as percent of travel (Race Tech)",
+  "value": "Street bikes: rider sag roughly 25-33% of total travel (about 30-35 mm on typical sport travel); Race Tech FAQ table: street front 28-33% / 30-35 mm, rear 28-35% / 28-37 mm, rear free sag 2-17 mm. Sag = L1 - [(L2+L3)/2] to cancel stiction.",
+  "provenance": "WEB",
+  "sources": [
+   "https://images.motorcycleid.com/race-tech/items/pdf/faq.pdf",
+   "http://freeman.blue/SabMagFAQ/SettingSag.html"
+  ],
+  "confidence": "high (manufacturer FAQ; article is a reproduction \u2014 FAQ is primary)",
+  "conflict": "Percent vs Progressive's 1-in cruiser figure reconcile on short-travel cruisers (1 in is ~25-33% of 3-4 in travel) \u2014 explain, don't pick one silently. Front sag for cruisers specifically not manufacturer-verified here.",
+  "fills": "Diagnostics suspension/sag card",
+  "note": "",
+  "families": [
+   "evo-softail",
+   "evo-sportster",
+   "sportster-rubber"
+  ]
+ },
+ {
+  "id": "mm-hot-idle",
+  "topic": "Magneti Marelli EFI",
+  "fact": "Hot/warm idle speed",
+  "value": "950-1050 rpm fully warm (H-D Service Bulletin M-1105, Aug 2000, all MM EFI with stock calibrations); fully-warm engine temp reference: Evo 284 F, TC88 250 F. S&S MM-style module sheet independently recommends 1000 rpm final hot idle.",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.hdforums.com/forum/attachments/touring-models-11/2000-road-king-tc88-magneti-marelli-rich-mixture-black-plugs-hot-start-failure-1491345/idle-bulletin-m1105-copy-631065d1774032551dl",
+   "https://www.sscycle.com/content/document_center/Instruction_Sheets/510-0009_usb_mag_mar_vfi_module_and_protune_ii_software_20150327.pdf"
+  ],
+  "confidence": "high (H-D bulletin reproduced + manufacturer sheet agreeing)",
+  "conflict": "Bulletin copy is forum-hosted; cite as M-1105, not as a library manual page.",
+  "fills": "Batch C Evo Touring EFI / TC Touring MM card",
+  "note": "",
+  "families": [
+   "evo-touring"
+  ]
+ },
+ {
+  "id": "mm-cold-idle",
+  "topic": "Magneti Marelli EFI",
+  "fact": "Cold idle setting method",
+  "value": "Cold idle is set by throttle-plate position, not an rpm screw target for stock calibrations: cold-idle TP voltage 0.61-0.64 V (1340 Evo) / 0.64-0.68 V (1450 TC88) with ISC actuator parked. Performance-modified bikes: bulletin note says set cold idle 1400-1500 rpm with engine hot (older method).",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.hdforums.com/forum/attachments/touring-models-11/2000-road-king-tc88-magneti-marelli-rich-mixture-black-plugs-hot-start-failure-1491345/idle-bulletin-m1105-copy-631065d1774032551dl"
+  ],
+  "confidence": "high (H-D bulletin; corroborates gap-audit TPS/cold-idle voltages)",
+  "conflict": "Forum 'easy way' (1600 rpm fast idle, fuse pull) conflicts with bulletin method \u2014 label forum practice, do not merge.",
+  "fills": "Batch C MM EFI card",
+  "note": "",
+  "families": [
+   "evo-touring"
+  ]
+ },
+ {
+  "id": "mm-sensors-codes",
+  "topic": "Magneti Marelli EFI",
+  "fact": "Flash-code list (2-digit)",
+  "value": "11 TPS, 12 MAP, 14 engine temp, 15 intake air temp, 16 battery voltage, 23 front injector, 24 front coil, 25 rear coil, 32 rear injector, 33 fuel pump relay/pump, 35 tach, 41 crank position, 42 cam position, 44 bank angle, 52-55 internal ECM, 56 crank/cam sync. Sensor set implied: TPS, MAP/baro, ET, IAT, CKP, CMP, BAS, plus ISC stepper actuator and injectors/coils/pump relay.",
+  "provenance": "WEB",
+  "sources": [
+   "https://harleys-enzo.com/harley-trouble-codes/",
+   "https://harleytechtalk.com/htt/index.php?topic=6232.0"
+  ],
+  "confidence": "medium (two web lists agree on core codes 11/12 etc.; full list single-source \u2014 cross-check against Clymer Ch.2 Table 3 already in library before publishing)",
+  "conflict": "Clymer in library already has EFI diagnostic codes (Ch.2 Table 3, PDF p.73) \u2014 library wins where they differ; web list is a cross-check, not a replacement.",
+  "fills": "Batch C MM EFI diagnostics",
+  "note": "",
+  "families": [
+   "evo-touring"
+  ]
+ },
+ {
+  "id": "mm-code-retrieval",
+  "topic": "Magneti Marelli EFI",
+  "fact": "Retrieving flash codes \u2014 method conflict",
+  "value": "Two methods reported: (a) jumper data-link connector pins 1-2, ignition on, count check-engine flashes (1995-2001 EFI; historic codes retained 50 trips per one account); (b) cycle ignition ON/OFF/ON/OFF/ON and count flashes. Method may vary by year/model.",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.justanswer.com/motorcycle/5pdnr-1995-harley-davidson-flhtcu-i-can-t-bike.html",
+   "https://www.hdforums.com/forum/touring-models/1271922-magneti-marelli-cold-idle-help.html",
+   "https://harleys-enzo.com/harley-trouble-codes/"
+  ],
+  "confidence": "medium",
+  "conflict": "CONFLICT \u2014 publish both with year caveat, or verify against Clymer/library first. Do not present one as universal.",
+  "fills": "Batch C MM EFI diagnostics",
+  "note": "",
+  "families": [
+   "evo-touring"
+  ]
+ },
+ {
+  "id": "mm-tps-voltage-conflict",
+  "topic": "Magneti Marelli EFI",
+  "fact": "TPS base voltage \u2014 CONFLICT, method-dependent",
+  "value": "Three numbers in circulation: H-D ECM kit sheet (gap audit): TPS base 0.50 V (1995-98) / 0.54 V (1999-2001). S&S MM-style sheet: base TPS 0.19-0.21 V with cold+hot idle screws removed and stepper parked. DIY account: 0.275 V with idle screws backed out. These are different measurement conditions (screws in/out, actuator state), not interchangeable.",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.sscycle.com/content/document_center/Instruction_Sheets/510-0009_usb_mag_mar_vfi_module_and_protune_ii_software_20150327.pdf",
+   "https://serviceinfo.harley-davidson.com/sip/service/document/1874966629477102979",
+   "https://hdbitchin.com/harley-davidson-magneti-marelli-fuel-injection-set-t1829.html"
+  ],
+  "confidence": "high that numbers differ by method",
+  "conflict": "CONFLICT \u2014 never publish a bare TPS voltage without the exact setup conditions. Existing app TPS fact must carry its method or be flagged.",
+  "fills": "Batch C MM EFI card \u2014 URGENT flag for existing TPS fact",
+  "note": "",
+  "families": [
+   "evo-touring"
+  ]
+ },
+ {
+  "id": "evo-pushrod-stock",
+  "topic": "Evo pushrods",
+  "fact": "Stock-length Evo pushrods (Feuling 4083, stock/543 cam)",
+  "value": "Front intake 11.075 in, rear intake 11.030 in, front exhaust 11.315 in, rear exhaust 11.200 in. Manufacturer instruction sheet (via Dennis Kirk) + retailer listings agree except one retailer typo '11.75' for front intake (missing zero \u2014 sheet and other listings say 11.075).",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.denniskirk.com/dk/pdf/instructions/14/dk1404593a.pdf",
+   "https://easternperformance.com/products/feuling-4083-hp-one-piece-pushrods-0-165-543-cam-harley-evo-85-99"
+  ],
+  "confidence": "high (manufacturer sheet primary)",
+  "conflict": "Aftermarket stock-replacement lengths, not a factory-manual spec \u2014 label as such. S&S/Andrews corroborate ordering (FE longest, RE next, FI next, RI shortest) but not the inch figures.",
+  "fills": "Diagnostics pushrod card NOT IN LIBRARY gap; Batch A Softail",
+  "note": "",
+  "families": [
+   "evo-softail",
+   "evo-sportster",
+   "evo-fxr",
+   "evo-touring"
+  ]
+ },
+ {
+  "id": "evo-pushrod-4082-conflict",
+  "topic": "Evo pushrods",
+  "fact": "Feuling 4082 (518 cam, shorter set) \u2014 conflict resolved as likely typo",
+  "value": "Retailers (Parts Europe, Get Lowered, Webike) list 4082 as FI 11.050 / RI 11.015 / FE 11.300 / RE 11.200. Feuling's own sheet lists RI 11.100. Arithmetic: 4082 is sold as ~0.020 in shorter than stock; stock RI 11.030 - ~0.015/0.020 = ~11.010-11.015, matching retailers. Sheet's 11.100 would be LONGER than stock \u2014 almost certainly a typo. Note RE is unchanged at 11.200 in both sets, so '0.020 shorter' is not uniform.",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.denniskirk.com/dk/pdf/instructions/14/dk1404593a.pdf",
+   "https://www.partseurope.eu/en/product/hp-one-piece-pushrods/09280118",
+   "https://www.getlowered.com/feuling-hp-one-piece-pushrods-for-harley-evolution-with-feuling-518-cam/"
+  ],
+  "confidence": "medium-high (three retailers + arithmetic vs one sheet figure)",
+  "conflict": "CONFLICT FLAGGED: publish RI 11.015 only with 'manufacturer sheet says 11.100, believed typo' note, or omit 4082 RI. Do not average.",
+  "fills": "Diagnostics pushrod card",
+  "note": "",
+  "families": [
+   "evo-softail",
+   "evo-sportster",
+   "evo-fxr",
+   "evo-touring"
+  ]
+ },
+ {
+  "id": "voes-switch-points",
+  "topic": "VOES (Batch A/C gap)",
+  "fact": "VOES switch points by model/color",
+  "value": "Evo Softail: blue, 4.0 inHg. Evo FXR and XL: white, 4.0 inHg. Late Evo FLT: red, 5.5 inHg. Early 1984 FLT: no color, 7.0 inHg. Bench test ranges quoted from manuals: FXR 3.5-4.5 inHg, FLT 5.0-6.0 inHg (continuity closes as vacuum rises).",
+  "provenance": "WEB",
+  "sources": [
+   "https://harleytechtalk.com/htt/index.php/topic,52854.0.html",
+   "https://www.hdforums.com/forum/evo/932701-v-o-e-s-which-one-hg.html",
+   "https://daytona-twintec.com/product/voes-kit-harley-davidson-voes-kit/"
+  ],
+  "confidence": "medium-high (two forum sources citing manual/book + manufacturer stating typical OE 3-4 inHg)",
+  "conflict": "Softail-specific bench test RANGE not directly quoted \u2014 switch point 4.0 is sourced; do not invent a Softail range by borrowing FXR's, or label the borrowing.",
+  "fills": "Batch A Softail VOES gap; Batch C FXR/Touring",
+  "note": "",
+  "families": [
+   "evo-softail",
+   "evo-fxr",
+   "evo-sportster",
+   "evo-touring"
+  ]
+ },
+ {
+  "id": "battery-group-cca",
+  "topic": "Batteries (Batch A/C gap)",
+  "fact": "Battery group/CCA equivalents",
+  "value": "YTX20L-BS: 12V, 18 Ah (10hr)/18.9 Ah (20hr), 270 CCA. YTX20HL-BS high-performance version: 310 CCA. Fitment listings: Softail 1991+ and Sportster 1997-2003 take the YTX20L family; Sportster 2004+ takes YTX14L-BS (200 CCA in one chart, 220 in another \u2014 flag). Touring 1998+ YIX30L-BS 400 CCA.",
+  "provenance": "WEB",
+  "sources": [
+   "https://deadbeatcustoms.com/blog/harley-davidson-battery-guide/",
+   "https://harley-insider.com/specifications/harley-davidson-battery-size-chart/",
+   "https://motowolf.ro/yuasa-ytx20l-bs-motorcycle-battery-12v-18ah"
+  ],
+  "confidence": "medium (retailer/guide compilations of Yuasa application data; no Yuasa-direct page fetched)",
+  "conflict": "CONFLICT: 1997+ Softail/Sportster OEM 65989-97 cross-references to YTX20HL-BS (310 CCA) in one guide and YTX20L-BS (270 CCA) in Yuasa-fitment listings. CCA belongs to the exact battery, not the bike \u2014 publish by battery model. This also explains library 18 vs 19 Ah (rating-hour basis).",
+  "fills": "Batch A/C battery CCA/group gaps",
+  "note": "",
+  "families": [
+   "evo-softail",
+   "evo-sportster",
+   "sportster-rubber",
+   "evo-touring"
+  ]
+ },
+ {
+  "id": "brake-fluid-interval",
+  "topic": "Brake fluid (Batch A/C gap)",
+  "fact": "Brake-fluid replacement interval",
+  "value": "DOT 4 models: H-D service info says replace brake fluid every two years. DOT 5 (Evo-era Softail/Sportster/FXR/Touring to ~2004-06 by family): no timed factory interval found on the web \u2014 library schedules only check/refill. Do not borrow the DOT 4 two-year rule onto DOT 5 bikes as a factory spec; inspect/change on condition is practice, not a cited interval.",
+  "provenance": "WEB",
+  "sources": [
+   "https://serviceinfo.harley-davidson.com/sip/service/procedure/2190605054852550350/BLAISE/472363/en_US?uid=472363&nid=5880",
+   "https://motorcycleguidelines.com/harley-davidson-brake-fluid-type/"
+  ],
+  "confidence": "high for DOT 4 (H-D); DOT 5 interval remains unfilled",
+  "conflict": "Family changeover years (Touring DOT4 2005+, Softail/Dyna 2006+, Sportster 2007+) are single secondary source \u2014 verify against cap/manual.",
+  "fills": "Batch A/C brake-fluid flush gap \u2014 partially filled (DOT 4 only)",
+  "note": "",
+  "families": [
+   "evo-softail",
+   "evo-sportster",
+   "sportster-rubber",
+   "tc88-softail"
+  ]
+ },
+ {
+  "id": "softail-2006-tires",
+  "topic": "TC88 2006 delta",
+  "fact": "2006 Softail tire-size examples",
+  "value": "FXST Standard 2006: front MH90-21 54H, rear 200/55R17 78V (2006 FXST/FXSTB/FXSTC moved to 200 rear). FLSTF Fat Boy 2006: front MT90B16 72H, rear 150/80R16 71H.",
+  "provenance": "WEB",
+  "sources": [
+   "https://www.cyclechaos.com/wiki/Harley_Davidson_Softail_Standard",
+   "https://havoc-motorcycles.com/wheels/tech/harley-softail-wheel-and-tire-sizes",
+   "https://tires-fast.com/products/harley-softail-standard-night-train-2000-2005-tire-set-dunlop-d402-mh90-21-front-d401t-150-80b16-rear?variant=54348266078521"
+  ],
+  "confidence": "medium (spec compilations + retailer fitment; no H-D spec sheet fetched)",
+  "conflict": "Per-trim 2006 table not complete \u2014 examples only, not a full fitment table.",
+  "fills": "Batch B 2006 Softail stock tire sizes gap (partial)",
+  "note": "",
+  "families": [
+   "tc88-softail"
+  ]
+ }
+];
+  var WEB_UNFILLED = [
+ {
+  "gap": "TC88 2006 CA/HDI jetting, needle code, mixture-screw baseline, float level",
+  "why": "No authoritative/two-source web table found; AI-spam spec sites rejected. Needs 2006 parts catalog/service manual."
+ },
+ {
+  "gap": "Sportster 2004-06 float level, idle rpm, tank/reserve, tire table, torque deltas",
+  "why": "Jetting filled from parts-catalog compilation; the rest needs the 2004-06 service manual \u2014 not found legally free."
+ },
+ {
+  "gap": "Linkert M-75 fixed-jet size; M74B factory needle spec",
+  "why": "Parts listings give venturi/nozzle only; needle settings conflict as practice. No factory Linkert spec sheet found."
+ },
+ {
+  "gap": "Magneti Marelli sensor resistance/voltage test specs (ET/IAT/MAP curves), fuel pressure spec",
+  "why": "Only codes/idle/TPS-method facts met the bar; test-spec tables live in the EDM/service manual. Clymer Ch.8 in library may already cover part \u2014 check library before web."
+ },
+ {
+  "gap": "Evo pushrod factory inch spec",
+  "why": "Manuals give color/position only; Feuling aftermarket lengths are the best web fact and are labeled as such."
+ },
+ {
+  "gap": "Knucklehead numeric torque, idle rpm, coil ohms, fuse, battery Ah/CCA",
+  "why": "No authoritative web source; period manual has no torque table. Borrowing later values would be fabrication."
+ },
+ {
+  "gap": "Handlebar clamp torque (TC Softail, FXR, Touring), drain-plug torques, Springer fork-oil amount, rear sprocket teeth/final-drive ratio",
+  "why": "Not found to authoritative/two-source bar in this pass."
+ },
+ {
+  "gap": "Evo Dyna / Ironhead / late Shovel profile depth",
+  "why": "Whole-manual gaps; web snippets would be fake depth (Batch C verdict stands). Buy-list manuals remain the route."
+ },
+ {
+  "gap": "DOT 5 brake-fluid timed flush interval",
+  "why": "No factory interval found; DOT 4 two-year rule must not be transplanted."
+ },
+ {
+  "gap": "Alternator output 1987-88 Softail; Sportster 1986-92 secondary coil subcase; CV40 designation in Evo-era factory text",
+  "why": "Blank in library tables; web sources found were AI-spam or single forum posts below bar."
+ },
+ {
+  "gap": "Stock tire sizes as complete per-trim tables (Evo Softail/FXR/Touring, TC Softail)",
+  "why": "Examples filled; complete tables need parts catalogs (H-D Service Info Portal hosts some \u2014 next lane)."
+ }
+];
+  function webCited(value, factId) {
+    var f = WEB_FACTS.filter(function (x) { return x.id === factId; })[0];
+    return { value: value, citation: { source: (f ? f.sources.join(" ; ") : factId),
+      section: "web facts sweep 2026-12-20 (" + factId + ")", provenance: "web" } };
+  }
+  function appendFact(fam, section, key, suffix, factId) {
+    var cur = fam.facts[section][key];
+    if (cur && cur.value) {
+      cur.value = String(cur.value) + " | WEB: " + suffix;
+    } else {
+      fam.facts[section][key] = webCited(suffix, factId);
+    }
+  }
+  (function applyWebFacts() {
+    FAMILIES.forEach(function (fam) {
+      fam.webFacts = WEB_FACTS.filter(function (f) {
+        return f.families.indexOf(fam.id) >= 0;
+      }).map(function (f) { return clone(f); });
+      fam.webFacts.forEach(function (f) {
+        if (f.conflict && !/^(none|none in source)$/i.test(f.conflict))
+          fam.conflicts.push("WEB conflict (" + f.id + "): " + f.conflict);
+      });
+    });
+    var tc = byId("tc88-softail"), xl = byId("sportster-rubber"),
+        kn = byId("knucklehead"), tour = byId("evo-touring"),
+        soft = byId("evo-softail"), es = byId("evo-sportster"),
+        fxr = byId("evo-fxr");
+    if (tc) {
+      tc.yearDeltas.forEach(function (d) {
+        if (d.from === 2006) {
+          d.note = "2006: no manual in library. WEB fills below are labeled WEB; CA/HDI jetting, needle code, mixture-screw baseline and float level remain NOT IN LIBRARY. 2006 was the last carbureted year; EFI standard 2007 (WEB).";
+          d.facts["carbIgnition.mainJet"] = webCited("190 (carbureted TC88 incl. 2006, domestic baseline; CA/HDI 2006 NOT IN LIBRARY — do not present as all-market)", "tc88-2006-jetting");
+          d.facts["carbIgnition.pilotJet"] = webCited("45 (carbureted TC88 incl. 2006, domestic baseline; CA/HDI 2006 NOT IN LIBRARY)", "tc88-2006-jetting");
+          d.facts["tires.frontSize"] = webCited("Examples only, not a full per-trim table: FXST Standard MH90-21 54H; FLSTF Fat Boy MT90B16 72H", "softail-2006-tires");
+          d.facts["tires.rearSize"] = webCited("Examples only: FXST/FXSTB/FXSTC 200/55R17 78V (200 rear from 2006); FLSTF Fat Boy 150/80R16 71H", "softail-2006-tires");
+        }
+      });
+      tc.gaps = tc.gaps.filter(function (g) { return !/^2006 model year/.test(g); })
+        .concat(["2006 CA/HDI jetting, needle code, mixture-screw baseline, float level: NOT IN LIBRARY (WEB domestic 190/45 only)"]);
+      appendFact(tc, "service", "brakeFluidService", "DOT 4 models: replace every two years (H-D service info). DOT 5-era bikes have no timed factory interval found — do not borrow the DOT 4 rule onto DOT 5. Family changeover years are single-source; verify against cap/manual.", "brake-fluid-interval");
+    }
+    if (xl) {
+      xl.carbShort = [{ from: 2004, to: 2006, name: "Keihin CV40 (jetting WEB, see profile)" }];
+      xl.yearDeltas.forEach(function (d) {
+        if (d.from === 2004 && d.to === 2006) {
+          d.note = "2004-06 carbureted: jetting WEB (parts-catalog compilation, labeled WEB); float level, idle rpm, tank/reserve, tire table and torque deltas remain NOT IN LIBRARY.";
+          d.facts["carbIgnition.carbModel"] = webCited("Keihin CV40 — XL883 domestic carb 27490-04, needle N9EY (28027-04); XL1200 domestic carb 27731-04, needle N4NN (28026-04); CA/HDI carb and jet deltas in WEB facts below", "xl-883-2004-06-jetting");
+          d.facts["carbIgnition.mainJet"] = webCited("Domestic: XL883 175 (2004-06); XL1200 180 (2004), 185 (2005-06). CA XL883 185 (2004) / 180 (2005-06), CA XL1200 185; HDI XL883 165. CONFLICT: one 2006 XL1200C owner reported 170 main as-found (may have been rejetted) vs 185 in parts compilation — flagged, not averaged.", "xl-1200-2004-06-jetting");
+          d.facts["carbIgnition.pilotJet"] = webCited("42 (XL883 and XL1200, domestic/CA/HDI rows listed; jets selected below 4,000 ft per source)", "xl-ca-hdi-2004-06");
+        }
+      });
+      xl.gaps = xl.gaps.filter(function (g) { return !/^2004-2006 carbureted years/.test(g); })
+        .concat(["2004-06 float level, idle rpm, tank/reserve, tire table, torque deltas: NOT IN LIBRARY (jetting is WEB only)"]);
+      appendFact(xl, "electrical", "battery", "Sportster 2004+ takes YTX14L-BS; CCA conflicts across charts (200 vs 220) — CCA belongs to the exact battery, publish by battery model. CONFLICT flagged.", "battery-group-cca");
+    }
+    if (kn) {
+      appendFact(kn, "carbIgnition", "carbModel", "Linkert depth: M74B 1-1/2 in body, venturi 1-5/16 in (OEM 27363-41; one restorer reports 1.325 in measured — flagged, not averaged). M-75 is 1-1/2 in, same 1-5/16 venturi family, main nozzle OEM 27331-41; M-75 fixed-jet size NOT IN LIBRARY — do not assign #19 to M-75. M74B remains a later/fitted carb on a Knucklehead, not the factory 1947 baseline.", "linkert-m74b-venturi");
+      appendFact(kn, "carbIgnition", "mainJet", "Fixed-jet orifices: #17 = 0.076 in (OEM 27317-50, F/FL 1950-51); #19 = 0.082 in (OEM 27318-51, F/FL 1952-65) — #19 is Panhead-era fitment, consistent with M74B-on-Knuckle being a later swap.", "linkert-jet-orifice");
+      kn.facts.carbIgnition.floatHeight = webCited("Linkert float level 1/4 in from top of float bowl (bowl inverted, measured opposite the float valve). Float offset ~1/16 in off-center is single-guide practice, medium-low confidence.", "linkert-float");
+      kn.conflicts.push("WEB conflict (linkert-needle-starts): needle starting points disagree (low 4/high 2; low 5/high 3/4; quoted 1959-69 manual low 5/high 2; one owner 3 and 3) — publish as a range of starting points trimmed by ear/road test, never one factory number.");
+    }
+    if (tour) {
+      appendFact(tour, "carbIgnition", "carbModel", "Magneti Marelli EFI (WEB): hot idle 950-1050 rpm fully warm (H-D Bulletin M-1105; Evo fully-warm ref 284 F). Cold idle is set by throttle-plate position: cold-idle TP 0.61-0.64 V (1340 Evo) / 0.64-0.68 V (1450 TC88), ISC parked; performance bikes 1400-1500 rpm hot per bulletin note. Flash codes (WEB cross-check only — Clymer Ch.2 Table 3 in library wins): 11 TPS, 12 MAP, 14 engine temp, 15 intake air temp, 16 battery voltage, 23 front injector, 24 front coil, 25 rear coil, 32 rear injector, 33 fuel pump relay/pump, 35 tach, 41 crank position, 42 cam position, 44 bank angle, 52-55 internal ECM, 56 crank/cam sync. Code retrieval CONFLICT: jumper data-link pins 1-2 vs ignition ON/OFF/ON/OFF/ON cycle — method may vary by year/model, neither is universal.", "mm-hot-idle");
+      tour.facts.carbIgnition.idleRpm = webCited("Magneti Marelli hot idle 950-1050 rpm fully warm (H-D M-1105, WEB). Cold idle by TP voltage 0.61-0.64 V (Evo), not an rpm screw target for stock calibrations. Carbureted idle: see manual facts.", "mm-hot-idle");
+      tour.conflicts.push("WEB CONFLICT — MM TPS voltage is method-dependent, never a bare number: H-D ECM kit sheet 0.50 V (1995-98) / 0.54 V (1999-2001) vs S&S sheet 0.19-0.21 V with cold+hot idle screws removed and stepper parked vs DIY 0.275 V with idle screws backed out. Different setups, not interchangeable. The 0.50 V figure above carries its kit-sheet method; do not use it under another setup.");
+    }
+    [soft, es, fxr, tour].forEach(function (fam) {
+      if (!fam) return;
+      appendFact(fam, "carbIgnition", "ignition", "VOES switch points (WEB): Evo Softail blue 4.0 inHg; Evo FXR and XL white 4.0 inHg; late Evo FLT red 5.5 inHg; early 1984 FLT no color 7.0 inHg. Bench ranges quoted from manuals: FXR 3.5-4.5 inHg, FLT 5.0-6.0 inHg. Softail bench RANGE not directly quoted — do not borrow FXR's range silently.", "voes-switch-points");
+    });
+    [soft, es].forEach(function (fam) {
+      if (!fam) return;
+      appendFact(fam, "electrical", "battery", "YTX20L-BS: 12V, 18 Ah (10hr)/18.9 Ah (20hr), 270 CCA; YTX20HL-BS high-performance 310 CCA. CONFLICT: OEM 65989-97 cross-references to YTX20HL-BS (310 CCA) in one guide and YTX20L-BS (270 CCA) in Yuasa-fitment listings — CCA belongs to the exact battery. Touring 1998+ YIX30L-BS 400 CCA (WEB).", "battery-group-cca");
+      appendFact(fam, "service", "brakeFluidService", "DOT 5 (Evo era): no timed factory flush interval found on the web — library schedules check/refill only. The DOT 4 two-year rule must not be transplanted onto DOT 5 bikes; inspect/change on condition is practice, not a cited interval.", "brake-fluid-interval");
+    });
+  })();
+  function webFactsFor(id) {
+    var f = byId(id); return f ? clone(f.webFacts || []) : [];
+  }
+
   var KEY_PATHS = ["fluids.brakeFluid", "fluids.engineOil",
     "carbIgnition.plugGap", "carbIgnition.idleRpm"];
   function keyFacts(id, year) {
@@ -3879,8 +4472,8 @@
     artFor: artFor, factFor: factFor, factDisplay: factDisplay,
     citedFacts: citedFacts, buildProfileFields: buildProfileFields,
     applyFactSet: applyFactSet, validateFamilies: validateFamilies,
-    profileFacts: profileFacts, keyFacts: keyFacts,
-    version: "2" };
+    profileFacts: profileFacts, keyFacts: keyFacts, webFactsFor: webFactsFor, WEB_FACTS: clone(WEB_FACTS), WEB_UNFILLED: clone(WEB_UNFILLED),
+    version: "3" };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PG_BikeFamilies = api;
 })(typeof window !== "undefined" ? window : globalThis);

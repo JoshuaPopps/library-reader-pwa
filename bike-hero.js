@@ -46,69 +46,239 @@
      Credits links are plain <a href>, fetched only on tap; the
      photos themselves are same-origin. Zero third-party requests.
      Keep this map in sync with bike-picker.js (tests cross-check). */
+  /* Per-trim photos Dec 20, 2026. No evo-touring/road-king entry
+     on purpose: every clean Road King photo found is Twin Cam, and
+     shipping one as Evo would be a wrong-era photo. Road King falls
+     back to the Evo Touring family photo. New heroes are 1280w where
+     the source allows; smaller originals are never upscaled. */
   var PHOTOS = {
-    "evo-sportster": { caption: "2002 Sportster (custom)", author: "CJ Schmit",
-      license: "CC BY 2.0",
-      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
-      source: "https://commons.wikimedia.org/wiki/File:2002_Harley-Davidson_Sportster.jpg" },
-    "evo-softail": { caption: "1994 Heritage Softail", author: "Michel Curi",
-      license: "CC BY 2.0",
-      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
-      source: "https://commons.wikimedia.org/wiki/File:1994_Harley_Davidson_Heritage_Softail.jpg" },
-    "knucklehead": { caption: "1946 Knucklehead bobber (custom)",
-      author: "Dave_S. from Witney, England", license: "CC BY 2.0",
-      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
-      source: "https://commons.wikimedia.org/wiki/File:1946_Harley_Knucklehead_bobber_(6842571943).jpg" },
-    "tc88-softail": { caption: "2000 Softail Deuce", author: "Mark Skrobola",
-      license: "CC BY 2.0",
-      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
-      source: "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Softail_Deuce_(2000).jpg" },
-    "sportster-rubber": { caption: "Rubber-mount Sportster, photographed 2006",
-      author: "Bugwit", license: "CC BY-SA 3.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0",
-      source: "https://commons.wikimedia.org/wiki/File:Sportster04182006_0313.JPG",
-      note: "share-alike applies to the photo" },
-    "ironhead": { caption: "1957 XL Sportster", author: "Jeff Bowles",
-      license: "CC BY 2.0",
-      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
-      source: "https://commons.wikimedia.org/wiki/File:1957_Harley-Davidson_XL_Sportster.jpg" },
-    "late-shovel": { caption: "Shovelhead bobber (custom)",
-      author: "Dave_S. from Witney, England", license: "CC BY 2.0",
-      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
-      source: "https://commons.wikimedia.org/wiki/File:Shovelhead_bobber_at_2012_Helsinki_Motorcycle_Show_(6828169911).jpg" },
-    "evo-fxr": { caption: "1992 FXRS (custom)", author: "Maggi1109",
-      license: "CC BY-SA 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      source: "https://commons.wikimedia.org/wiki/File:Harley_Davidson_FXRS.jpg",
-      note: "share-alike applies to the photo" },
-    "evo-touring": { caption: "1998 Road Glide (museum)",
-      author: "Michael Barera", license: "CC BY-SA 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      source: "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Museum_May_2024_20_(1998_FLTRI_Road_Glide--OHV_V-Twin).jpg",
-      note: "share-alike applies to the photo" },
-    "evo-dyna": { caption: "Dyna Wide Glide (Evolution)", author: "Cjp24",
-      license: "CC BY-SA 4.0",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-      source: "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Dyna_Wide_Glide.jpg",
-      note: "share-alike applies to the photo" }
+    "evo-sportster": {
+      "caption": "2002 Sportster (custom)",
+      "author": "CJ Schmit",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2002_Harley-Davidson_Sportster.jpg",
+      "file": "photos/evo-sportster.webp"
+    },
+    "evo-softail": {
+      "caption": "1994 Heritage Softail (Evolution)",
+      "author": "Dave_S. from Witney, England",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:1994_Harley_Davidson_Softail_Heritage_(7347997864).jpg",
+      "file": "photos/evo-softail.webp"
+    },
+    "evo-softail/fat-boy": {
+      "caption": "1992 Fat Boy (Evolution)",
+      "author": "Calreyn88",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Fat_Boy_1992.jpg",
+      "file": "photos/evo-softail-fat-boy.webp"
+    },
+    "evo-softail/fat-boy-1990": {
+      "caption": "1990 FLSTF Fat Boy (Evolution)",
+      "author": "Michael Barera",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Museum_May_2024_17_(1990_FLSTF_Fat_Boy--OHV_V-Twin).jpg",
+      "file": "photos/evo-softail-fat-boy-1990.webp",
+      "note": "share-alike applies to the photo; alternate Fat Boy photo"
+    },
+    "evo-softail/heritage": {
+      "caption": "1994 Heritage Softail (Evolution)",
+      "author": "Dave_S. from Witney, England",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:1994_Harley_Davidson_Softail_Heritage_(7347997864).jpg",
+      "file": "photos/evo-softail.webp"
+    },
+    "evo-softail/heritage-1987": {
+      "caption": "1987 FLST Heritage Softail (Evolution)",
+      "author": "Piero at Dutch Wikipedia",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_FLST_Heritage_Softail_1987.jpg",
+      "file": "photos/evo-softail-heritage-1987.webp",
+      "note": "share-alike applies to the photo; 640px original, thumbnail only - not upscaled"
+    },
+    "evo-softail/custom": {
+      "caption": "1998 FXSTC Softail Custom (Evolution)",
+      "author": "(no machine-readable author; PD-user)",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Fxstc1998.jpg",
+      "file": "photos/evo-softail-custom.webp",
+      "note": "800px original, not upscaled; no machine-readable author on Commons"
+    },
+    "knucklehead": {
+      "caption": "FL Knucklehead (stock, year undocumented)",
+      "author": "Thesupermat",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Paris_-_Salon_de_la_moto_2011_-_Harley-Davidson_-_FL_Knucklehead_-_001.jpg",
+      "file": "photos/knucklehead.webp",
+      "note": "share-alike applies to the photo"
+    },
+    "knucklehead/fl": {
+      "caption": "FL Knucklehead (stock, year undocumented)",
+      "author": "Thesupermat",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Paris_-_Salon_de_la_moto_2011_-_Harley-Davidson_-_FL_Knucklehead_-_001.jpg",
+      "file": "photos/knucklehead.webp",
+      "note": "share-alike applies to the photo"
+    },
+    "knucklehead/stock-alt": {
+      "caption": "Knucklehead (Techno Classica 2013)",
+      "author": "Triple-green",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley_Davidson_Knucklehead_(23969680887).jpg",
+      "file": "photos/knucklehead-stock-alt.webp",
+      "note": "share-alike applies to the photo; placard in frame"
+    },
+    "tc88-softail": {
+      "caption": "2000 Softail Deuce",
+      "author": "Mark Skrobola",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Softail_Deuce_(2000).jpg",
+      "file": "photos/tc88-softail.webp"
+    },
+    "sportster-rubber": {
+      "caption": "2006 Sportster 883 Low (rubber-mount)",
+      "author": "Isaiasmendez",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Sportster_883_Low_Cruiser.jpg",
+      "file": "photos/sportster-rubber.webp",
+      "note": "share-alike applies to the photo; license plate blurred"
+    },
+    "sportster-rubber/883": {
+      "caption": "2006 Sportster 883 Low (rubber-mount)",
+      "author": "Isaiasmendez",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Sportster_883_Low_Cruiser.jpg",
+      "file": "photos/sportster-rubber.webp",
+      "note": "share-alike applies to the photo; license plate blurred"
+    },
+    "sportster-rubber/1200": {
+      "caption": "2007 XL 1200N Nightster (rubber-mount)",
+      "author": "Michael Barera",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Museum_May_2024_26_(2007_XL_1200N_Nightster--OHV_V-Twin).jpg",
+      "file": "photos/sportster-rubber-1200.webp",
+      "note": "share-alike applies to the photo"
+    },
+    "sportster-rubber/1200-custom": {
+      "caption": "2004 Sportster 1200 Custom (rubber-mount)",
+      "author": "Nomadic Lana",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Sportster_1200_(2004).jpg",
+      "file": "photos/sportster-rubber-1200-custom.webp",
+      "note": "640px original, thumbnail only - not upscaled"
+    },
+    "ironhead": {
+      "caption": "1957 XL Sportster",
+      "author": "Jeff Bowles",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:1957_Harley-Davidson_XL_Sportster.jpg",
+      "file": "photos/ironhead.webp"
+    },
+    "late-shovel": {
+      "caption": "1981 FLH-80 Heritage Edition (Shovelhead)",
+      "author": "Michael Barera",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Museum_May_2024_14_(The_Eagle_Soars_Alone--1981_FLH-80_Heritage_Edition--OHV_V-Twin).jpg",
+      "file": "photos/late-shovel.webp",
+      "note": "share-alike applies to the photo"
+    },
+    "late-shovel/fxwg": {
+      "caption": "1980 FXWG Wide Glide (Shovelhead)",
+      "author": "Michael Barera",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Museum_April_2024_43_(1980_FXWG_Wide_Glide--OHV_V-Twin).jpg",
+      "file": "photos/late-shovel-fxwg-1980.webp",
+      "note": "share-alike applies to the photo"
+    },
+    "evo-fxr": {
+      "caption": "1992 FXRS (custom)",
+      "author": "Maggi1109",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley_Davidson_FXRS.jpg",
+      "file": "photos/evo-fxr.webp",
+      "note": "share-alike applies to the photo"
+    },
+    "evo-fxr/fxrp-1984": {
+      "caption": "1984 FXRP Police (Evolution FXR)",
+      "author": "Michael Barera",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Museum_April_2024_37_(1984_FXRP_Police--OHV_V-Twin).jpg",
+      "file": "photos/evo-fxr-fxrp-1984.webp",
+      "note": "share-alike applies to the photo; stock alternate"
+    },
+    "evo-touring": {
+      "caption": "1998 Road Glide (museum)",
+      "author": "Michael Barera",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Museum_May_2024_20_(1998_FLTRI_Road_Glide--OHV_V-Twin).jpg",
+      "file": "photos/evo-touring.webp",
+      "note": "share-alike applies to the photo"
+    },
+    "evo-touring/electra-glide": {
+      "caption": "Electra Glide 1340 (Evolution, year undocumented)",
+      "author": "TR001",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley_Electra_Glide.jpg",
+      "file": "photos/evo-touring-electra-glide.webp",
+      "note": "share-alike applies to the photo"
+    },
+    "evo-dyna": {
+      "caption": "Dyna Wide Glide (Evolution)",
+      "author": "Cjp24",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Dyna_Wide_Glide.jpg",
+      "file": "photos/evo-dyna.webp",
+      "note": "share-alike applies to the photo"
+    }
   };
-  function photoFor(familyId) {
-    var p = PHOTOS[familyId];
+  function photoFor(familyId, trimId) {
+    var key = trimId && PHOTOS[familyId + "/" + trimId] ? familyId + "/" + trimId : familyId;
+    var p = PHOTOS[key];
     if (!p) return null;
-    return { familyId: familyId, file: "photos/" + familyId + ".webp",
+    return { familyId: familyId, trimId: trimId || null, file: p.file,
       caption: p.caption, author: p.author, license: p.license,
       licenseUrl: p.licenseUrl, source: p.source, note: p.note || null };
   }
   /* Same-origin URL: landing tree serves photos/ directly, sibling
      apps reach across to ../popps-garage/photos/. */
-  function photoUrl(pathname, familyId) {
-    if (!PHOTOS[familyId]) return null;
+  function photoUrl(pathname, familyId, trimId) {
+    var photo = photoFor(familyId, trimId);
+    if (!photo) return null;
     return String(pathname || "").indexOf("/popps-garage/") >= 0
-      ? "photos/" + familyId + ".webp"
-      : "../popps-garage/photos/" + familyId + ".webp";
+      ? photo.file
+      : "../popps-garage/" + photo.file;
   }
   function credits() {
-    return Object.keys(PHOTOS).map(function (id) { return photoFor(id); });
+    var seen = {}, out = [];
+    Object.keys(PHOTOS).forEach(function (id) {
+      var parts = id.split("/");
+      var c = photoFor(parts[0], parts[1] || null);
+      if (c && !seen[c.file]) { seen[c.file] = 1; out.push(c); }
+    });
+    return out;
   }
 
   /* Which family photo (if any) stands in for a roster bike with no
@@ -118,9 +288,9 @@
      already gives it. Any other demo gets art only. */
   function familyPhotoForBike(bike) {
     if (!bike) return null;
-    if (bike.family) return photoFor(bike.family);
+    if (bike.family) return photoFor(bike.family, bike.trim || null);
     if (bike.demo && /fat boy/i.test(String(bike.model || "") + " " +
-        String(bike.name || ""))) return photoFor("evo-softail");
+        String(bike.name || ""))) return photoFor("evo-softail", "fat-boy");
     return null;
   }
 
@@ -150,7 +320,7 @@
   var pure = { scaleDims: scaleDims, pickActiveBike: pickActiveBike,
     orphanKeys: orphanKeys, MAX_DIM: MAX_DIM, PHOTOS: PHOTOS,
     photoFor: photoFor, photoUrl: photoUrl, credits: credits,
-    familyPhotoForBike: familyPhotoForBike, version: '4' };
+    familyPhotoForBike: familyPhotoForBike, version: '5' };
   if (typeof module !== 'undefined' && module.exports) module.exports = pure;
   if (typeof document === 'undefined') return;
 
@@ -273,7 +443,7 @@
     '.pg-hero-prompt{border-style:dashed}',
     '.pg-hero-art svg{display:block;width:100%;height:auto}',
     '.pg-hero-photo{position:relative;background:#070709}',
-    '.pg-hero-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}',
+    '.pg-hero-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#070709;display:block}',
     '.pg-hero-cap{padding:8px 12px 0;font-size:12px;opacity:.75;line-height:1.45}',
     '.pg-hero-cap a{color:#c9a8ff}',
     '@media (prefers-reduced-motion:reduce){.pg-hero *{transition:none!important}}'
@@ -351,7 +521,7 @@
           if (cap.parentNode) cap.parentNode.removeChild(cap);
           if (!art && wrap.parentNode) wrap.parentNode.removeChild(wrap);
         });
-        fimg.src = photoUrl(win.location.pathname, famPhoto.familyId);
+        fimg.src = photoUrl(win.location.pathname, famPhoto.familyId, famPhoto.trimId);
         wrap.appendChild(fimg);
         node.appendChild(wrap);
         node.appendChild(cap);

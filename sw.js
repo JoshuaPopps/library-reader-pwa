@@ -2,13 +2,13 @@
  * works offline in the garage. Version the cache name on release.
  * pdf.js is vendored locally (vendor/) and precached with the shell,
  * so rendering and search work with no network at all. */
-var CACHE = 'library-reader-v16';
+var CACHE = 'library-reader-v17';
 var ASSETS = [
   './bike-families.js',
   './bike-art.js',
   './bike-picker.js',
   './polish.css', './polish.js', './bike-hero.js',
-  './', './index.html', './styles.css', './app.js', './library-search.js', './idb.js',
+  './', './styles.css', './app.js', './library-search.js', './idb.js',
   './sw-update.js', './bike-profile.js',
   './vendor/pdf.min.js', './vendor/pdf.worker.min.js',
   './manifest.webmanifest',
@@ -51,7 +51,7 @@ self.addEventListener('fetch', function (event) {
          * (the reader itself works offline); anything else gets an
          * honest 504 instead of a hung/rejected fetch. */
         if (event.request.mode === 'navigate') {
-          return caches.match('./index.html', { ignoreSearch: true });
+          return caches.match('./', { ignoreSearch: true });
         }
         return new Response('', { status: 504, statusText: 'Offline' });
       });
