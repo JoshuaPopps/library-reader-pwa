@@ -27,6 +27,14 @@
   <p class="tagline">Your manuals, on your device. Load a PDF, read it, search it — nothing ever leaves the phone.</p>
   <figure class="hero"><img src="assets/hero-library-reader.svg" alt="Open manual line drawing" width="860" height="240"></figure>
 </header>
+<!-- Pocket Garage bike family picker (Dec 20 2026): profile-first,
+     no-profile browse stays — close this and use the tool as-is. -->
+<details class="pg-bike-picker-wrap" id="pg-bike-picker-wrap" style="margin:14px 0">
+  <summary style="cursor:pointer;min-height:44px;font-weight:700">Add your bike — what do you ride?</summary>
+  <div id="pg-bike-picker"></div>
+  <p id="pg-bike-picker-status" role="status"></p>
+</details>
+
 
 <main>
   <!-- LIBRARY -->
@@ -199,6 +207,37 @@
 <script src="idb.js"></script>
 <script src="library-search.js"></script>
 <script src="bike-profile.js"></script>
+<script src="bike-families.js"></script>
+<script src="bike-art.js"></script>
+<script src="bike-picker.js"></script>
+<script>
+/* Pocket Garage bike family picker mount (Dec 20 2026). Writes only
+   through the shared roster; demo stays singular. */
+(function () {
+  var el = document.getElementById('pg-bike-picker');
+  var status = document.getElementById('pg-bike-picker-status');
+  var wrap = document.getElementById('pg-bike-picker-wrap');
+  if (!el || !window.PG_BikePicker || !window.PG_BikeProfile) return;
+  function say(t) { if (status) status.textContent = t; }
+  function efiNote(fields) {
+    return fields && fields.fueling === 'efi'
+      ? ' Fuel injected — no carburetor, so carb fields do not apply.'
+      : '';
+  }
+  window.PG_BikePicker.mount(el, {
+    onComplete: function (fields) {
+      try {
+        var key = window.PG_BikeProfile.create(window.localStorage).addBike(fields);
+        say('Added ' + fields.name + ' to your bikes on this phone.' + efiNote(fields));
+        if (window.PGBikeHero && window.PGBikeHero.refresh) window.PGBikeHero.refresh();
+        document.dispatchEvent(new CustomEvent('pg-bike-added', { detail: { key: key, fields: fields } }));
+      } catch (e) { say('Could not save that bike on this phone. Nothing else was changed.'); }
+    },
+    onSkip: function () { if (wrap) wrap.open = false; say('No profile — browse the tools as-is.'); },
+    onNotListed: function () { if (wrap) wrap.open = false; say('No profile — the tools work without one, just not scoped to your exact bike.'); }
+  });
+})();
+</script>
 <script src="polish.js"></script>
 <script src="bike-hero.js"></script>
 <script src="app.js"></script>

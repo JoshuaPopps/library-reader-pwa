@@ -170,7 +170,7 @@
 
     function normalize(fields, key) {
       fields = fields || {};
-      return {
+      var rec = {
         key: key,
         name: typeof fields.name === "string" ? fields.name : "",
         year: fields.year === undefined ? null : fields.year,
@@ -179,6 +179,13 @@
         carbFacts: (fields.carbFacts && typeof fields.carbFacts === "object") ? clone(fields.carbFacts) : {},
         notes: typeof fields.notes === "string" ? fields.notes : ""
       };
+      // Family-picker fields (bike-families.js buildProfileFields):
+      // carried only when present, so pre-picker records keep their
+      // exact shape and round-trip unchanged.
+      ["family", "trim", "art", "fueling"].forEach(function (k) {
+        if (typeof fields[k] === "string" && fields[k]) rec[k] = fields[k];
+      });
+      return rec;
     }
 
     function addBike(fields) {
@@ -203,6 +210,9 @@
           if (fields.carb !== undefined) bikes[i].carb = fields.carb;
           if (fields.carbFacts !== undefined) bikes[i].carbFacts = clone(fields.carbFacts);
           if (fields.notes !== undefined) bikes[i].notes = fields.notes;
+          ["family", "trim", "art", "fueling"].forEach(function (k) {
+            if (fields[k] !== undefined) bikes[i][k] = fields[k];
+          });
           persist();
           return true;
         }

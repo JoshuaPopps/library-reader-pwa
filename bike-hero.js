@@ -1,4 +1,4 @@
-/* Pocket Garage — Bike Hero Photo (v1, Dec 20 2026).
+/* Pocket Garage — Bike Hero Photo (v3, Dec 20 2026).
    "When someone adds a picture of their bike, make it the hero picture."
    Shared layer for all Pocket Garage PWAs + landing; vendor verbatim,
    do not fork. Load after polish.js (any order works; no dependencies).
@@ -14,8 +14,13 @@
      keyed by bike key. Same origin across Pocket Garage apps, so a
      photo added in one tool is the hero in every tool. Never uploaded,
      no account, no tracking, works offline.
-   - No photo: a slim "Add a photo of your bike" prompt; the app's own
-     default art/hero is untouched.
+   - No user photo: the family's representative photo (v3; lazy,
+     same-origin photos/<family-id>.webp from the landing tree, no
+     precache entry) over the family's silhouette art, with a small
+     caption credit line; missing/offline falls back to the art.
+     Families without a verified photo (FXR/Dyna/Touring) keep the
+     art alone. A user photo always overrides both; the user-photo
+     path is unchanged.
    - Replace/remove anytime. Photos whose bike was deleted from the
      roster are pruned on load (deleting the profile deletes the photo).
    - Storage failure (quota/private mode): plain-language message,
@@ -31,6 +36,79 @@
   var SELECTED_KEYS = ['fuel-log-selected-bike', 'parts-stash-selected-bike',
     'documents-renewals-selected-bike', 'library-reader-selected-bike',
     'pocket-garage-selected-bike'];
+
+  /* ---------- family photos (v3) ----------
+     One representative photo per family where we have a verified
+     free-license pick (Joshua's best picks, Dec 20 2026). Files ship
+     ONCE, in the landing tree at photos/<family-id>.webp; every other
+     app lazy-loads the same-origin file. No precache entry: offline
+     or missing file falls back to the silhouette underneath.
+     FXR / Dyna / Touring have no verified photo — silhouette only.
+     Credits links are plain <a href>, fetched only on tap; the
+     photos themselves are same-origin. Zero third-party requests.
+     Keep this map in sync with bike-picker.js (tests cross-check). */
+  var PHOTOS = {
+    "evo-sportster": { caption: "2002 Sportster (custom)", author: "CJ Schmit",
+      license: "CC BY 2.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
+      source: "https://commons.wikimedia.org/wiki/File:2002_Harley-Davidson_Sportster.jpg" },
+    "evo-softail": { caption: "1994 Heritage Softail", author: "Michel Curi",
+      license: "CC BY 2.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
+      source: "https://commons.wikimedia.org/wiki/File:1994_Harley_Davidson_Heritage_Softail.jpg" },
+    "knucklehead": { caption: "1946 Knucklehead bobber (custom)",
+      author: "Dave_S. from Witney, England", license: "CC BY 2.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
+      source: "https://commons.wikimedia.org/wiki/File:1946_Harley_Knucklehead_bobber_(6842571943).jpg" },
+    "tc88-softail": { caption: "2000 Softail Deuce", author: "Mark Skrobola",
+      license: "CC BY 2.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
+      source: "https://commons.wikimedia.org/wiki/File:Harley-Davidson_Softail_Deuce_(2000).jpg" },
+    "sportster-rubber": { caption: "Rubber-mount Sportster, photographed 2006",
+      author: "Bugwit", license: "CC BY-SA 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0",
+      source: "https://commons.wikimedia.org/wiki/File:Sportster04182006_0313.JPG",
+      note: "share-alike applies to the photo" },
+    "ironhead": { caption: "1957 XL Sportster", author: "Jeff Bowles",
+      license: "CC BY 2.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
+      source: "https://commons.wikimedia.org/wiki/File:1957_Harley-Davidson_XL_Sportster.jpg" },
+    "late-shovel": { caption: "Shovelhead bobber (custom)",
+      author: "Dave_S. from Witney, England", license: "CC BY 2.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/2.0",
+      source: "https://commons.wikimedia.org/wiki/File:Shovelhead_bobber_at_2012_Helsinki_Motorcycle_Show_(6828169911).jpg" }
+  };
+  function photoFor(familyId) {
+    var p = PHOTOS[familyId];
+    if (!p) return null;
+    return { familyId: familyId, file: "photos/" + familyId + ".webp",
+      caption: p.caption, author: p.author, license: p.license,
+      licenseUrl: p.licenseUrl, source: p.source, note: p.note || null };
+  }
+  /* Same-origin URL: landing tree serves photos/ directly, sibling
+     apps reach across to ../popps-garage/photos/. */
+  function photoUrl(pathname, familyId) {
+    if (!PHOTOS[familyId]) return null;
+    return String(pathname || "").indexOf("/popps-garage/") >= 0
+      ? "photos/" + familyId + ".webp"
+      : "../popps-garage/photos/" + familyId + ".webp";
+  }
+  function credits() {
+    return Object.keys(PHOTOS).map(function (id) { return photoFor(id); });
+  }
+
+  /* Which family photo (if any) stands in for a roster bike with no
+     user photo. Roster records carry `family` (buildProfileFields).
+     The demo seed has no family field; it is a 1995 Fat Boy, so it
+     maps to the Evo Softail photo — the same default the art layer
+     already gives it. Any other demo gets art only. */
+  function familyPhotoForBike(bike) {
+    if (!bike) return null;
+    if (bike.family) return photoFor(bike.family);
+    if (bike.demo && /fat boy/i.test(String(bike.model || "") + " " +
+        String(bike.name || ""))) return photoFor("evo-softail");
+    return null;
+  }
 
   /* ---- pure helpers (Node-testable) ---- */
   function scaleDims(w, h, max) {
@@ -56,7 +134,9 @@
     return (photoKeys || []).filter(function (k) { return !live[k]; });
   }
   var pure = { scaleDims: scaleDims, pickActiveBike: pickActiveBike,
-    orphanKeys: orphanKeys, MAX_DIM: MAX_DIM };
+    orphanKeys: orphanKeys, MAX_DIM: MAX_DIM, PHOTOS: PHOTOS,
+    photoFor: photoFor, photoUrl: photoUrl, credits: credits,
+    familyPhotoForBike: familyPhotoForBike, version: '3' };
   if (typeof module !== 'undefined' && module.exports) module.exports = pure;
   if (typeof document === 'undefined') return;
 
@@ -177,6 +257,11 @@
     '.pg-hero button.pg-hero-add{background:#9d6bff;color:#070709;font-weight:700}',
     '.pg-hero-msg{flex-basis:100%;font-size:13px;opacity:.85}',
     '.pg-hero-prompt{border-style:dashed}',
+    '.pg-hero-art svg{display:block;width:100%;height:auto}',
+    '.pg-hero-photo{position:relative;background:#070709}',
+    '.pg-hero-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}',
+    '.pg-hero-cap{padding:8px 12px 0;font-size:12px;opacity:.75;line-height:1.45}',
+    '.pg-hero-cap a{color:#c9a8ff}',
     '@media (prefers-reduced-motion:reduce){.pg-hero *{transition:none!important}}'
   ].join('');
 
@@ -212,6 +297,53 @@
       img.className = 'pg-hero-img'; img.src = objectUrl;
       img.alt = 'Photo of ' + name;
       node.appendChild(img);
+    } else if (bike) {
+      var famPhoto = familyPhotoForBike(bike);
+      var art = null;
+      if (win.PG_BikeArt) {
+        art = doc.createElement('div');
+        art.className = 'pg-hero-art';
+        art.innerHTML = win.PG_BikeArt.bikeSvg(
+          win.PG_BikeArt.artForBike(bike), name);
+      }
+      if (famPhoto) {
+        /* Family photo over the silhouette; if it can't load
+           (offline, not yet vendored) the img and its caption drop
+           out and the art is what's left. */
+        var wrap = doc.createElement('div');
+        wrap.className = 'pg-hero-photo';
+        if (art) wrap.appendChild(art);
+        var fimg = doc.createElement('img');
+        if (!art) fimg.className = 'pg-hero-img';
+        fimg.loading = 'lazy';
+        fimg.alt = 'Family photo: ' + famPhoto.caption;
+        var cap = doc.createElement('div');
+        cap.className = 'pg-hero-cap';
+        cap.appendChild(doc.createTextNode('Family photo: ' +
+          famPhoto.caption + ' — ' + famPhoto.author + ', '));
+        var lic = doc.createElement('a');
+        lic.href = famPhoto.licenseUrl; lic.rel = 'noopener';
+        lic.textContent = famPhoto.license;
+        cap.appendChild(lic);
+        cap.appendChild(doc.createTextNode(' · '));
+        var src = doc.createElement('a');
+        src.href = famPhoto.source; src.rel = 'noopener';
+        src.textContent = 'source';
+        cap.appendChild(src);
+        if (famPhoto.note)
+          cap.appendChild(doc.createTextNode(' (' + famPhoto.note + ')'));
+        fimg.addEventListener('error', function () {
+          if (fimg.parentNode) fimg.parentNode.removeChild(fimg);
+          if (cap.parentNode) cap.parentNode.removeChild(cap);
+          if (!art && wrap.parentNode) wrap.parentNode.removeChild(wrap);
+        });
+        fimg.src = photoUrl(win.location.pathname, famPhoto.familyId);
+        wrap.appendChild(fimg);
+        node.appendChild(wrap);
+        node.appendChild(cap);
+      } else if (art) {
+        node.appendChild(art);
+      }
     }
     var bar = doc.createElement('div'); bar.className = 'pg-hero-bar';
     var label = doc.createElement('span');
@@ -313,7 +445,7 @@
   if (doc.body) init();
   else doc.addEventListener('DOMContentLoaded', init);
 
-  win.PGBikeHero = { version: '1', refresh: refresh, setFromFile: setFromFile,
+  win.PGBikeHero = { version: '3', refresh: refresh, setFromFile: setFromFile,
     removePhoto: removePhoto,
     activeBikeKey: function () { var b = activeBike(); return b ? b.key : null; } };
 })(typeof window !== 'undefined' ? window : globalThis);

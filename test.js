@@ -226,7 +226,7 @@ function sampleState() {
     appSrc.indexOf("STORAGE_KEY + '.corrupt'") >= 0);
   check('quota failure is surfaced, not silent',
     appSrc.indexOf('Storage is full') >= 0);
-  check('sw.js cache is library-reader-v13', swSrc.indexOf('library-reader-v13') >= 0);
+  check('sw.js cache is library-reader-v15', swSrc.indexOf('library-reader-v15') >= 0);
   check('sw.js precaches bike-profile.js', swSrc.indexOf("'./bike-profile.js'") >= 0);
   check('sw.js activate deletes only own-prefix caches',
     swSrc.indexOf("k !== CACHE && k.indexOf('library-reader-') === 0") >= 0);
