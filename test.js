@@ -97,7 +97,7 @@ check('mintId ignores other prefixes', app.mintId([{ id: 'bm2' }], 'bk') === 'bk
 /* --- books --- */
 function sampleState() {
   var s = app.emptyState();
-  app.addBook(s, { title: 'Softail FSM', fileName: 'softail.pdf', size: 35500000, pageCount: 433, addedAt: 1000 });
+  app.addBook(s, { title: 'Fat Boy FSM', fileName: 'fatboy.pdf', size: 35500000, pageCount: 433, addedAt: 1000 });
   app.addBook(s, { title: 'Sportster Trouble', fileName: 'sportster.pdf', size: 1200000, pageCount: 80, addedAt: 2000 });
   return s;
 }
@@ -106,10 +106,10 @@ function sampleState() {
   check('books get sequential ids', s.books[0].id === 'bk1' && s.books[1].id === 'bk2');
   check('lastPage defaults to 1', s.books[0].lastPage === 1);
   throws('duplicate title + size refused', function () {
-    app.addBook(s, { title: 'Softail FSM', fileName: 'softail.pdf', size: 35500000, pageCount: 433 });
+    app.addBook(s, { title: 'Fat Boy FSM', fileName: 'fatboy.pdf', size: 35500000, pageCount: 433 });
   });
   check('same title, different size is a different edition', (function () {
-    app.addBook(s, { title: 'Softail FSM', fileName: 'softail-2.pdf', size: 35500001, pageCount: 433 });
+    app.addBook(s, { title: 'Fat Boy FSM', fileName: 'fatboy-2.pdf', size: 35500001, pageCount: 433 });
     return s.books.length === 3;
   })());
   throws('book with no title refused', function () {
@@ -121,7 +121,7 @@ function sampleState() {
   throws('book with zero size refused', function () {
     app.addBook(s, { title: 'X', fileName: 'x.pdf', size: 0, pageCount: 5 });
   });
-  check('rename works', app.renameBook(s, 'bk1', 'Softail 97-98 FSM').title === 'Softail 97-98 FSM');
+  check('rename works', app.renameBook(s, 'bk1', 'Fat Boy FSM (renamed)').title === 'Fat Boy FSM (renamed)');
   throws('rename to an empty title refused', function () { app.renameBook(s, 'bk1', ' '); });
   throws('rename of a missing book refused', function () { app.renameBook(s, 'bk99', 'X'); });
   check('setLastPage clamps to the book', app.setLastPage(s, 'bk1', 200).lastPage === 200);
@@ -189,7 +189,7 @@ function sampleState() {
     app.importState(s2, out).applied.notes === 0);
   /* Import into a library missing one book: those marks skip. */
   var s3 = app.emptyState();
-  app.addBook(s3, { title: 'Softail FSM', fileName: 'softail.pdf', size: 35500000, pageCount: 433, addedAt: 1000 });
+  app.addBook(s3, { title: 'Fat Boy FSM', fileName: 'fatboy.pdf', size: 35500000, pageCount: 433, addedAt: 1000 });
   var res3 = app.importState(s3, out);
   check('import skips marks for books not in the library',
     res3.applied.bookmarks === 1 && res3.applied.notes === 1);
@@ -226,7 +226,8 @@ function sampleState() {
     appSrc.indexOf("STORAGE_KEY + '.corrupt'") >= 0);
   check('quota failure is surfaced, not silent',
     appSrc.indexOf('Storage is full') >= 0);
-  check('sw.js cache is library-reader-v8', swSrc.indexOf('library-reader-v8') >= 0);
+  check('sw.js cache is library-reader-v11', swSrc.indexOf('library-reader-v11') >= 0);
+  check('sw.js precaches bike-profile.js', swSrc.indexOf("'./bike-profile.js'") >= 0);
   check('sw.js activate deletes only own-prefix caches',
     swSrc.indexOf("k !== CACHE && k.indexOf('library-reader-') === 0") >= 0);
   check('styles.css embeds self-hosted fonts (precached with shell)',
@@ -289,6 +290,47 @@ function sampleState() {
       var c = app.sanitizeState(JSON.parse(JSON.stringify(healthy)));
       return c.dropped === 0 && c.state.books.length === 2 && c.state.bookmarks.length === 1;
     })());
+})();
+
+/* --- bike-profile-first: one demo Fat Boy, book tagging --- */
+(function () {
+  var mem = {}; var adapter = {
+    getItem: function (k) { return mem.hasOwnProperty(k) ? mem[k] : null; },
+    setItem: function (k, v) { mem[k] = String(v); },
+    removeItem: function (k) { delete mem[k]; }
+  };
+  var prof = require('./bike-profile.js').create(adapter);
+  var list = prof.listBikes();
+  check('roster seeds exactly one bike: the demo Fat Boy', list.length === 1 &&
+    list[0].key === 'b1' && list[0].name === '1995 Harley-Davidson Fat Boy (demo)');
+  check('demo removable, does not reseed', prof.removeBike('b1') === true &&
+    require('./bike-profile.js').create(adapter).listBikes().length === 0);
+  var s = app.emptyState();
+  var a = app.addBook(s, { title: 'Fat Boy manual', fileName: 'a.pdf', size: 100, pageCount: 10, bike_key: 'b1' });
+  var b = app.addBook(s, { title: 'Untagged book', fileName: 'b.pdf', size: 200, pageCount: 20 });
+  var c = app.addBook(s, { title: 'Other bike manual', fileName: 'c.pdf', size: 300, pageCount: 30, bike_key: 'b4' });
+  check('new books default untagged', b.bike_key === '');
+  check('scoped shelf = tagged + untagged, other bike hidden',
+    app.booksInScope(s, 'b1').length === 2 &&
+    app.booksInScope(s, 'b1').every(function (x) { return x.id !== c.id; }));
+  app.setBookBike(s, b.id, 'b1');
+  check('setBookBike tags a book', app.findBook(s, b.id).bike_key === 'b1');
+  var exp = app.exportState(s);
+  check('export carries bike tags', exp.books[0].bike_key === 'b1' && exp.books[2].bike_key === 'b4');
+  var clean = app.sanitizeState(JSON.parse(JSON.stringify(s)));
+  check('sanitize keeps bike tags', clean.state.books[0].bike_key === 'b1');
+  var s2 = app.emptyState();
+  app.addBook(s2, { title: 'Fat Boy manual', fileName: 'a.pdf', size: 100, pageCount: 10 });
+  app.importState(s2, exp);
+  check('import restores tag on matched untagged book', s2.books[0].bike_key === 'b1');
+  var fs = require('fs');
+  var html = fs.readFileSync(__dirname + '/index.html', 'utf8');
+  var js = fs.readFileSync(__dirname + '/app.js', 'utf8');
+  check('first screen starts with the bike picker + browse-all path',
+    html.indexOf('id="bike-picker"') >= 0 && html.indexOf('Start with your bike') >= 0 &&
+    js.indexOf('All bikes — browse everything') >= 0 && app.SELECTED_BIKE_KEY === 'library-reader-selected-bike');
+  check('no other demo profiles in app or page copy',
+    !/Knucklehead|Challenger/.test(html) && !/Knucklehead|Challenger/.test(js));
 })();
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

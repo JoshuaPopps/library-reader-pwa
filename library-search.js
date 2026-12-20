@@ -55,14 +55,14 @@
     el.innerHTML =
       "<h3>Ask the Library</h3>" +
       "<p class='pgl-note'>Describe the symptom in plain English — <em>“pops on decel”</em>, " +
-      "<em>“knucklehead oil pump”</em> — and your home library (manuals, Easyriders, Tech Tips) " +
+      "<em>“oil pump torque”</em> — and your home library (manuals, Easyriders, Tech Tips) " +
       "answers with cited pages. Search runs on your home server, so this works on your " +
       "Wi-Fi or VPN, not out in the wild.</p>" +
       "<div class='pgl-row'><input type='text' class='pgl-q' placeholder='What is it doing?' " +
       "aria-label='Library search question'><button type='button' class='pgl-go'>Search</button></div>" +
       "<div class='pgl-examples'>" +
       ["why does my bike shoot flames when I let off the throttle", "torque for cylinder head bolts Evo",
-       "carburetor jetting lean popping on deceleration", "knucklehead oil pump"].map(function (q) {
+       "carburetor jetting lean popping on deceleration", "oil pump torque specs"].map(function (q) {
         return "<button type='button' data-q='" + esc(q) + "'>" + esc(q) + "</button>";
       }).join("") + "</div>" +
       "<p class='pgl-status' role='status'></p><div class='pgl-results'></div>" +

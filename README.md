@@ -12,6 +12,13 @@ files on-device (file picker, or drag and drop onto the Library
 tab), and they stay on the device: the PDF bytes live in IndexedDB,
 the titles, bookmarks, and notes in local storage.
 
+- **Start with your bike** — first run picks a bike (or "All bikes —
+  browse everything") and the shelf scopes to that bike's manuals;
+  untagged books stay visible to tag. A fresh install seeds ONE demo
+  bike — a generic 1995 Harley-Davidson Fat Boy, labelled demo and
+  removable. Books loaded while scoped to a bike are tagged to it,
+  and every book card has a "For bike" tag picker. The choice is
+  stored per app, so this app works standalone.
 - **Library tab** — every book you loaded, with page count, size,
   and the page you left off. Rename, delete, or open one. The only
   document the app can create by itself is the example document:

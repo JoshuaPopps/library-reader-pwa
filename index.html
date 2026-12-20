@@ -22,6 +22,24 @@
 <main>
   <!-- LIBRARY -->
   <section id="view-library" class="view active">
+    <div class="card bike-picker" id="bike-picker">
+      <h2 id="bike-picker-heading">Start with your bike</h2>
+      <p class="muted" id="bike-picker-note">Pick your bike and the shelf shows that bike&rsquo;s manuals first. No bike of your own yet? Add yours — or browse everything.</p>
+      <div class="bike-choices" id="bike-choices"></div>
+      <details class="more" id="bike-manage">
+        <summary>Manage bikes</summary>
+        <form id="bike-form">
+          <div class="grid">
+            <label>Name<input type="text" id="bike-name" required placeholder="e.g. 1995 Fat Boy"></label>
+            <label>Year<input type="text" id="bike-year" inputmode="numeric" placeholder="1995"></label>
+            <label>Model<input type="text" id="bike-model" placeholder="Fat Boy"></label>
+          </div>
+          <button type="submit" class="primary">Add bike</button>
+        </form>
+        <div id="bike-remove-list"></div>
+      </details>
+    </div>
+    <div id="scoped-content">
     <h2>Library</h2>
     <p class="muted">Your PDFs live on this device only — stored in the browser, never uploaded, never synced anywhere. The app ships with no manuals at all.</p>
 
@@ -43,7 +61,8 @@
 
     <div id="book-list"></div>
 
-    <div class="card">
+    <details class="more card">
+      <summary>New here? Try an example, or where to get manuals</summary>
       <h3>Try it out</h3>
       <p class="muted">Loads a three-page example document the app makes on your device, so you can try the reader, the search, and the bookmarks before loading a real manual. It is not a real manual — it only describes how the reader works.</p>
       <button id="example-btn" class="secondary">Load example document</button>
@@ -53,11 +72,13 @@
       <h3>Get the manuals</h3>
       <p class="muted">This reader ships with no books in it — the manuals are copyrighted, so get your own copy and load the PDF here. Where to buy:</p>
       <ul>
-        <li><strong>Factory Harley manuals</strong> — your Harley-Davidson dealer, or used from <a href="https://thekneeslider.com/motorcycle-manuals/manuals.php?s=Harley+Davidson+Softail">The Knee Slider</a> (1997–98 Softail manual 99482-98 listed at $115). Harley's own <a href="https://serviceinfo.harley-davidson.com/">Service Information Portal</a> is a subscription that covers 2001 and newer models — it won't have the Evo books.</li>
+        <li><strong>Factory Harley manuals</strong> — your Harley-Davidson dealer, or used from <a href="https://thekneeslider.com/motorcycle-manuals/manuals.php?s=Harley+Davidson+Softail">The Knee Slider</a>. Harley's own <a href="https://serviceinfo.harley-davidson.com/">Service Information Portal</a> is a subscription that covers 2001 and newer models — it won't have the Evo books.</li>
         <li><strong>Clymer Evo manual (1984–1999)</strong> — new from <a href="https://us.haynes.com/products/harley-davidson-fls-fxs-evolution-evo-softail-fat-boy-1984-1999-service-repair-manual">Haynes</a> (print + online bundle $52.76), or used on <a href="https://www.ebay.com/p/1222274026">eBay</a> (from about $30.80).</li>
         <li><strong>Easyriders Tech Tips &amp; Tricks</strong> — out of print, used copies on <a href="https://www.thriftbooks.com/w/easyriders-tech-tips--tricks-volume-3-the-best-tech-tips-for-your-harley-davidson/27300180/">ThriftBooks</a> (Vol. 3, $53.39) or <a href="https://www.ebay.com/itm/198241473033">eBay</a> ($54.95 or best offer).</li>
       </ul>
       <p class="muted">Prices checked November 25, 2026 — they move, so check the listing before you buy.</p>
+    </div>
+    </details>
     </div>
   </section>
 
@@ -132,8 +153,11 @@
     <div class="card">
       <h3>Export</h3>
       <p class="muted">The backup is metadata only — book titles, bookmarks, and notes. The PDFs themselves are not in it; load them again on a new device, then import, and the bookmarks find their books again.</p>
-      <button id="export-btn" class="primary">Download JSON backup</button>
-      <button id="copy-export-btn" class="secondary">Copy JSON to clipboard</button>
+      <button id="export-btn" class="primary">Download backup</button>
+      <details class="more">
+        <summary>More ways to export</summary>
+        <button id="copy-export-btn" class="secondary">Copy JSON to clipboard</button>
+      </details>
     </div>
     <div class="card">
       <h3>Import</h3>
@@ -142,11 +166,12 @@
       <label>Or paste JSON<textarea id="import-text" rows="4"></textarea></label>
       <button id="import-btn" class="primary">Import backup</button>
     </div>
-    <div class="card">
+    <details class="more card">
+      <summary>Delete everything</summary>
       <h3>Clear the library</h3>
-      <p class="muted">Deletes every book, its PDF, and all bookmarks and notes on this device. The shared bike roster is not touched — this app does not use it.</p>
+      <p class="muted">Deletes every book, its PDF, and all bookmarks and notes on this device. Your bike roster is not touched.</p>
       <button id="delete-all-btn" class="danger">Delete everything</button>
-    </div>
+    </details>
   </section>
 </main>
 
@@ -154,8 +179,8 @@
   <button class="navbtn active" data-view="library">Library</button>
   <button class="navbtn" data-view="reader">Reader</button>
   <button class="navbtn" data-view="notes">Notes</button>
-  <button class="navbtn" data-view="ask">Ask</button>
-  <button class="navbtn" data-view="data">Data</button>
+  <button class="navbtn" data-view="ask">Search</button>
+  <button class="navbtn" data-view="data">Backup</button>
 </nav>
 
 <div id="toast" class="toast" role="status"></div>
@@ -163,6 +188,7 @@
 <script src="sw-update.js"></script>
 <script src="idb.js"></script>
 <script src="library-search.js"></script>
+<script src="bike-profile.js"></script>
 <script src="app.js"></script>
 <script>
   if ('serviceWorker' in navigator) {

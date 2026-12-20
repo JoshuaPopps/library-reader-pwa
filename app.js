@@ -40,6 +40,9 @@
 
 var STORAGE_KEY = 'library-reader-v1';
 var VERSION = 1;
+/* Per-app bike choice: a roster key, 'all', or absent (first run).
+ * Books carry bike_key ('' = not tagged to a bike yet). */
+var SELECTED_BIKE_KEY = 'library-reader-selected-bike';
 var EXAMPLE_TITLE = 'Example document — try the reader';
 var EXAMPLE_FILENAME = 'example-document.pdf';
 var MIN_SEARCH_LEN = 2;
@@ -350,7 +353,8 @@ function validateBookFields(f) {
     size: f.size,
     pageCount: f.pageCount,
     addedAt: typeof f.addedAt === 'number' ? f.addedAt : Date.now(),
-    lastPage: isPosInt(f.lastPage) ? Math.min(f.lastPage, f.pageCount) : 1
+    lastPage: isPosInt(f.lastPage) ? Math.min(f.lastPage, f.pageCount) : 1,
+    bike_key: typeof f.bike_key === 'string' ? f.bike_key : ''
   };
 }
 
@@ -376,6 +380,23 @@ function renameBook(state, id, title) {
   if (dup) throw new Error('"' + t + '" is already in the library');
   book.title = t;
   return book;
+}
+
+function setBookBike(state, id, bikeKey) {
+  var book = findBook(state, id);
+  if (!book) throw new Error('no such book');
+  book.bike_key = typeof bikeKey === 'string' ? bikeKey : '';
+  return book;
+}
+
+/* Books in scope for one bike: tagged to that bike, plus untagged
+ * books (bike_key '') so a library built before tagging never
+ * vanishes — untagged books stay visible to tag. Books tagged to
+ * another bike are out of scope. */
+function booksInScope(state, bikeKey) {
+  return (state.books || []).filter(function (b) {
+    return !b.bike_key || b.bike_key === bikeKey;
+  });
 }
 
 function removeBook(state, id) {
@@ -511,7 +532,8 @@ function exportState(state) {
       return {
         id: b.id, title: b.title, fileName: b.fileName,
         size: b.size, pageCount: b.pageCount,
-        addedAt: b.addedAt, lastPage: b.lastPage
+        addedAt: b.addedAt, lastPage: b.lastPage,
+        bike_key: typeof b.bike_key === 'string' ? b.bike_key : ''
       };
     }),
     bookmarks: (state.bookmarks || []).map(function (b) {
@@ -544,6 +566,12 @@ function importState(state, data) {
   data.books.forEach(function (b) {
     if (b && typeof b.title === 'string' && typeof b.size === 'number') {
       importedBookIds[b.id] = byKey[b.title + '\u0000' + b.size] || null;
+      /* Restore the bike tag on a matched book that has none yet;
+       * never overwrite a tag the reader set on this device. */
+      var local = importedBookIds[b.id] ? findBook(state, importedBookIds[b.id]) : null;
+      if (local && !local.bike_key && typeof b.bike_key === 'string' && b.bike_key) {
+        local.bike_key = b.bike_key;
+      }
     }
   });
   var applied = { bookmarks: 0, notes: 0 };
@@ -607,7 +635,8 @@ function sanitizeState(parsed) {
       id: b.id, title: b.title, fileName: b.fileName, size: b.size,
       pageCount: b.pageCount,
       addedAt: (typeof b.addedAt === 'number' && isFinite(b.addedAt)) ? b.addedAt : 0,
-      lastPage: isPosInt(b.lastPage) ? Math.min(b.lastPage, b.pageCount) : 1
+      lastPage: isPosInt(b.lastPage) ? Math.min(b.lastPage, b.pageCount) : 1,
+      bike_key: typeof b.bike_key === 'string' ? b.bike_key : ''
     };
     books.push(book);
     bookById[book.id] = book;
@@ -660,6 +689,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     STORAGE_KEY: STORAGE_KEY,
     VERSION: VERSION,
+    SELECTED_BIKE_KEY: SELECTED_BIKE_KEY,
     EXAMPLE_TITLE: EXAMPLE_TITLE,
     EXAMPLE_FILENAME: EXAMPLE_FILENAME,
     MIN_SEARCH_LEN: MIN_SEARCH_LEN,
@@ -679,6 +709,8 @@ if (typeof module !== 'undefined' && module.exports) {
     validateBookFields: validateBookFields,
     addBook: addBook,
     renameBook: renameBook,
+    setBookBike: setBookBike,
+    booksInScope: booksInScope,
     removeBook: removeBook,
     setLastPage: setLastPage,
     addBookmark: addBookmark,
@@ -804,16 +836,150 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       window.scrollTo(0, 0);
     }
 
+
+    /* --- bike-profile-first (Dec 20, 2026) ---
+     * First run starts with the bike: pick one and the shelf scopes
+     * to that bike's manuals (untagged books stay visible to tag).
+     * "All bikes" browses everything. A fresh install seeds ONE demo
+     * bike — a generic 1995 Harley-Davidson Fat Boy, labelled demo
+     * and removable. The choice is stored per app so this app works
+     * standalone; cross-app roster sharing on a phone is unverified,
+     * so no such claim is made in the UI. */
+    var bikeStorage = (function () {
+      try {
+        if (typeof localStorage !== 'undefined') { localStorage.getItem('__library_reader_probe__'); return localStorage; }
+      } catch (e) { /* private mode / blocked storage: memory only */ }
+      var mem = {};
+      return {
+        getItem: function (k) { return mem.hasOwnProperty(k) ? mem[k] : null; },
+        setItem: function (k, v) { mem[k] = String(v); },
+        removeItem: function (k) { delete mem[k]; }
+      };
+    })();
+    var profile = (window.PG_BikeProfile) ? window.PG_BikeProfile.create(bikeStorage) : null;
+    var selectedBike = null; /* null = not chosen yet, 'all', or a roster key */
+    var pickerExpanded = false; /* chosen state collapses to one bar */
+    try { selectedBike = bikeStorage.getItem(SELECTED_BIKE_KEY); } catch (e) { selectedBike = null; }
+    function bikes() {
+      if (!profile) return [];
+      try { return profile.listBikes(); } catch (e) { return []; }
+    }
+    function bikeName(key) {
+      if (!key) return 'Not tagged to a bike';
+      var b = profile ? profile.getBike(key) : null;
+      return b ? b.name : key;
+    }
+    function scopedKey() {
+      if (!selectedBike || selectedBike === 'all' || !profile) return null;
+      return profile.getBike(selectedBike) ? selectedBike : null;
+    }
+    function isDemoBike(b) { return /\(demo\)\s*$/.test(b.name || ''); }
+    function setSelectedBike(v) {
+      selectedBike = v;
+      pickerExpanded = false;
+      try { bikeStorage.setItem(SELECTED_BIKE_KEY, v); } catch (e) { /* memory only */ }
+      renderPicker();
+      renderLibrary();
+    }
+    function renderPicker() {
+      var host = $('bike-choices');
+      if (!host) return;
+      if (selectedBike && selectedBike !== 'all' && !scopedKey()) selectedBike = null;
+      var key = scopedKey();
+      $('bike-picker-heading').textContent = selectedBike ? 'Your bike' : 'Start with your bike';
+      $('bike-picker-note').textContent = key
+        ? 'Showing manuals for ' + bikeName(key) + ', plus any not tagged yet. Tap All bikes to browse everything.'
+        : (selectedBike === 'all'
+          ? 'Browsing every manual. Tap a bike to scope the shelf to it.'
+          : 'Pick your bike and the shelf shows that bike\u2019s manuals first. No bike of your own yet? Add yours below — or browse everything.');
+      if (selectedBike && !pickerExpanded) {
+        $('bike-picker-note').textContent = key ? 'The shelf is set to this bike.' : 'Browsing everything.';
+        host.innerHTML = '<button type="button" class="bike-choice selected" data-change-bike="1">' +
+          esc(key ? bikeName(key) : 'All bikes — browse everything') +
+          '<span class="demo-tag">CHANGE</span></button>';
+        host.querySelector('[data-change-bike]').addEventListener('click', function () {
+          pickerExpanded = true; renderPicker();
+        });
+      } else {
+      var html = '';
+      bikes().forEach(function (b) {
+        html += '<button type="button" class="bike-choice' + (key === b.key ? ' selected' : '') +
+          '" data-pick-bike="' + esc(b.key) + '" aria-pressed="' + (key === b.key) + '">' +
+          esc(b.name) + (isDemoBike(b) ? '<span class="demo-tag">DEMO</span>' : '') + '</button>';
+      });
+      html += '<button type="button" class="bike-choice' + (selectedBike === 'all' ? ' selected' : '') +
+        '" data-pick-bike="all" aria-pressed="' + (selectedBike === 'all') + '">All bikes — browse everything</button>';
+      html += '<button type="button" class="bike-choice" data-add-bike="1">Add your bike</button>';
+      host.innerHTML = html;
+      host.querySelectorAll('[data-pick-bike]').forEach(function (btn) {
+        btn.addEventListener('click', function () { setSelectedBike(btn.getAttribute('data-pick-bike')); });
+      });
+      var addBtn = host.querySelector('[data-add-bike]');
+      if (addBtn) addBtn.addEventListener('click', function () {
+        $('bike-manage').open = true;
+        $('bike-name').focus();
+      });
+      }
+      var rm = $('bike-remove-list');
+      if (rm) {
+        rm.innerHTML = bikes().map(function (b) {
+          return '<p>' + esc(b.name) +
+            ' <button type="button" class="mini danger" data-remove-bike="' + esc(b.key) + '">Remove</button></p>';
+        }).join('');
+        rm.querySelectorAll('[data-remove-bike]').forEach(function (btn) {
+          btn.addEventListener('click', function () { removeBike(btn.getAttribute('data-remove-bike')); });
+        });
+      }
+      var content = $('scoped-content');
+      if (content) content.style.display = selectedBike ? '' : 'none';
+    }
+    function removeBike(key) {
+      var b = profile ? profile.getBike(key) : null;
+      if (!b) return;
+      if (!window.confirm('Remove "' + b.name + '" from your bikes? Manuals tagged to it are NOT deleted — they stay on the shelf, untagged.')) return;
+      profile.removeBike(key);
+      state.books.forEach(function (bk) { if (bk.bike_key === key) bk.bike_key = ''; });
+      saveState();
+      if (selectedBike === key) {
+        selectedBike = null;
+        try { bikeStorage.removeItem(SELECTED_BIKE_KEY); } catch (e) { /* memory only */ }
+      }
+      renderPicker();
+      renderLibrary();
+      toast('Removed ' + b.name + '.');
+    }
+    $('bike-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!profile) { toast('Bike roster unavailable on this device.'); return; }
+      var name = $('bike-name').value.trim();
+      if (!name) { toast('Give the bike a name.'); return; }
+      var year = $('bike-year').value.trim();
+      var key = profile.addBike({
+        name: name,
+        year: year ? parseInt(year, 10) : null,
+        model: $('bike-model').value.trim(),
+        carb: '', notes: ''
+      });
+      $('bike-form').reset();
+      $('bike-manage').open = false;
+      setSelectedBike(key);
+      toast('Bike added — the shelf is set to ' + name + '.');
+    });
+
     /* --- library tab --- */
     var renameTarget = null;
     function renderLibrary() {
       var list = $('book-list');
       list.innerHTML = '';
-      var books = state.books.slice().sort(function (a, b) {
+      var scope = scopedKey();
+      var all = state.books.slice().sort(function (a, b) {
         return a.title.localeCompare(b.title);
       });
-      if (!books.length) {
+      var books = scope ? booksInScope({ books: all }, scope) : all;
+      if (!all.length) {
         list.appendChild(el('p', 'muted', 'No books yet — pick a PDF below, or load the example document to try the reader.'));
+      } else if (scope && !books.some(function (b) { return b.bike_key === scope; })) {
+        list.appendChild(el('p', 'muted', 'No manuals tagged to ' + bikeName(scope) + ' yet. Load a PDF below and it is tagged to this bike, or tag a book underneath.'));
       }
       books.forEach(function (b) {
         var card = el('div', 'card book-row');
@@ -823,6 +989,22 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
           b.fileName + ' · ' + b.pageCount + ' pages · ' + fmtSize(b.size) +
           ' · added ' + fmtDateUTC(b.addedAt));
         card.appendChild(meta);
+        var tagLabel = el('label', null, 'For bike');
+        var tagSel = document.createElement('select');
+        tagSel.innerHTML = '<option value="">Not tagged to a bike</option>' + bikes().map(function (bk) {
+          return '<option value="' + esc(bk.key) + '">' + esc(bk.name) + '</option>';
+        }).join('');
+        tagSel.value = b.bike_key || '';
+        tagSel.addEventListener('change', function () {
+          try {
+            setBookBike(state, b.id, tagSel.value);
+            saveState();
+            toast(tagSel.value ? '"' + b.title + '" tagged to ' + bikeName(tagSel.value) + '.' : '"' + b.title + '" untagged.');
+            renderLibrary();
+          } catch (err) { toast(err.message); }
+        });
+        tagLabel.appendChild(tagSel);
+        card.appendChild(tagLabel);
         if (b.lastPage > 1) {
           card.appendChild(el('p', 'muted', 'Left off on page ' + b.lastPage + ' of ' + b.pageCount + '.'));
         }
@@ -923,7 +1105,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       var title = file.name.replace(/\.pdf$/i, '');
       var book;
       try {
-        book = addBook(state, { title: title, fileName: file.name, size: file.size, pageCount: pageCount });
+        book = addBook(state, { title: title, fileName: file.name, size: file.size, pageCount: pageCount, bike_key: scopedKey() || '' });
       } catch (e) { throw e; }
       try {
         await window.LR_IDB.putPdf(book.id, new Blob([buf], { type: 'application/pdf' }));
@@ -1481,6 +1663,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
      * security fixes. Same pattern as the other Pocket Garage apps. */
     var swUpdate = (typeof PG_SWUpdate !== 'undefined')
       ? PG_SWUpdate.init({ container: document.querySelector('.top') }) : null;
+    renderPicker();
     renderLibrary();
     renderData();
     showView('library');
