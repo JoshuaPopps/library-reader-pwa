@@ -1,0 +1,122 @@
+/* Pocket Garage polish layer — polish.css (v1, Dec 20 2026).
+   Shared native-feel layer for all Pocket Garage PWAs + landing.
+   Vendor verbatim into each app; do not fork per app. Additive
+   only: splash, panel-enter, gloss bottom nav, press states,
+   skeleton shimmer, tap/overscroll fixes. 1990 Treatment tokens
+   only; zero network requests; offline-safe. Companion: polish.js.
+   INTEGRATION (per app):
+   1. Copy polish.css + polish.js into the app root (verbatim).
+   2. <head>: anti-flash inline line BEFORE styles.css, then
+      <link rel="stylesheet" href="polish.css"> AFTER styles.css:
+        <style>html{background:#070709}.pg-splash{position:fixed;
+        inset:0;background:#070709;z-index:999;display:flex;
+        flex-direction:column;align-items:center;
+        justify-content:center;gap:18px}</style>
+   3. First child of <body data-pg-app="fuel-log"> (icon path is
+      the only per-app value):
+        <div class="pg-splash" data-pg-splash aria-hidden="true">
+          <img src="icons/icon-192.png" alt="" width="96" height="96">
+          <div class="pg-splash-name">Fuel Log</div></div>
+        <noscript><style>.pg-splash{display:none}</style></noscript>
+   4. <script src="polish.js"></script> after sw-update.js, BEFORE
+      app.js (observer + splash must arm before the app renders).
+   5. sw.js: add './polish.css','./polish.js' to ASSETS; bump cache
+      from whatever is current at integration time.
+   6. Manifest: id/categories/shortcuts (?tab=<id> deep link) per
+      the polish audit; add both files to the push-paths list. */
+
+:root{
+  --pg-safe-top:env(safe-area-inset-top,0px);
+  --pg-safe-bottom:env(safe-area-inset-bottom,0px);
+}
+html{background:#070709}
+button,a,[role="tab"]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media (display-mode:standalone){body{overscroll-behavior-y:none}}
+/* Unstick the house hover transform on touch (it sticks after a tap). */
+@media (hover:none){button:hover{transform:none}}
+.pg-fullh{min-height:100dvh}
+.pg-press{transition:transform .09s ease}
+.pg-press:active{transform:scale(.985)}
+body[data-pg-app="landing"] a{transition:transform .09s ease}
+body[data-pg-app="landing"] a:active{transform:scale(.985)}
+
+/* --- Splash overlay (standalone only; polish.js dismisses) ---
+   Triple failsafe: JS cap 900ms, this CSS auto-hide at 2.5s even if
+   JS never runs, and a <noscript> hide in each app's markup. */
+.pg-splash{
+  position:fixed;inset:0;z-index:999;background:#070709;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  transition:opacity .22s ease;
+  animation:pg-splash-failsafe .3s ease 2.5s forwards;
+}
+@keyframes pg-splash-failsafe{to{opacity:0;visibility:hidden}}
+.pg-splash.pg-splash-hide{opacity:0;pointer-events:none}
+.pg-splash img{
+  border-radius:22%;
+  box-shadow:0 0 42px rgba(157,107,255,.45),0 10px 30px rgba(0,0,0,.6);
+  animation:pg-splash-in .35s ease-out both;
+}
+.pg-splash-name{
+  position:relative;padding-top:16px;text-align:center;
+  font-family:"UnifrakturCook",Georgia,serif;font-size:2rem;line-height:1.1;
+  background:linear-gradient(180deg,#fdfdff 0%,#d7d7de 30%,#9a9aa4 48%,#e6e6ec 60%,#b9b9c2 78%,#8e8e99 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:pg-splash-in .35s ease-out .05s both;
+}
+/* Pinstripe under the icon, house motif: chrome line + purple line. */
+.pg-splash-name::before{
+  content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:120px;height:5px;opacity:.85;border-top:1px solid #d9d9e0;
+  background:linear-gradient(180deg,transparent 3px,#9d6bff 3px,#9d6bff 4px,transparent 4px);
+}
+@keyframes pg-splash-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* --- Panel-enter + opt-in view transitions --- */
+@keyframes pg-panel-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pg-panel-in{animation:pg-panel-in .18s ease-out}
+.bottomnav,nav.nav{view-transition-name:pg-nav}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+
+/* --- Bottom nav: gloss bar, top-edge active indicator, press --- */
+.bottomnav,nav.nav{
+  background:linear-gradient(180deg,#14141a,#070709);
+  border-top:1px solid #55555f;
+  box-shadow:0 -6px 24px rgba(0,0,0,.55);
+  padding-bottom:calc(6px + var(--pg-safe-bottom));
+}
+/* Body clearance must grow with the gesture-bar inset too. */
+body:has(>.bottomnav,>nav.nav),body.pg-has-bottomnav{
+  padding-bottom:calc(84px + var(--pg-safe-bottom));
+}
+.navbtn,nav.nav button,.ed-tab{
+  min-height:56px;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  transition:transform .09s ease;
+}
+.navbtn:active,nav.nav button:active,.ed-tab:active{transform:scale(.96)}
+/* Purple indicator on the TOP edge (native pattern), not screen edge.
+   Transparent bottom border keeps the house layout height identical. */
+.navbtn.active,nav.nav button.active{
+  border-bottom:3px solid transparent;
+  box-shadow:inset 0 3px 0 var(--accent,#9d6bff);
+  color:var(--accent-bright,#c4a6ff);
+}
+
+/* --- Skeleton shimmer (Library PDF/search, Evo lookup, GPS route) --- */
+.pg-skeleton{
+  border-radius:8px;border:1px solid #23232c;
+  background:linear-gradient(100deg,#101014 40%,#241d33 50%,#101014 60%);
+  background-size:200% 100%;
+  animation:pg-shimmer 1.2s linear infinite;
+}
+@keyframes pg-shimmer{to{background-position:-200% 0}}
+
+/* --- Reduced motion: hard gate. Every polish animation/transition
+   dies here. The splash failsafe keeps its 2.5s delay (only its
+   duration collapses), so a no-JS standalone launch still clears. --- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important;
+  }
+}

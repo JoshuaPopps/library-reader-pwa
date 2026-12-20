@@ -2,8 +2,9 @@
  * works offline in the garage. Version the cache name on release.
  * pdf.js is vendored locally (vendor/) and precached with the shell,
  * so rendering and search work with no network at all. */
-var CACHE = 'library-reader-v11';
+var CACHE = 'library-reader-v13';
 var ASSETS = [
+  './polish.css', './polish.js', './bike-hero.js',
   './', './index.html', './styles.css', './app.js', './library-search.js', './idb.js',
   './sw-update.js', './bike-profile.js',
   './vendor/pdf.min.js', './vendor/pdf.worker.min.js',

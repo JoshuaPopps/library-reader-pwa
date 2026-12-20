@@ -9,9 +9,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <!-- Fonts are self-hosted (embedded @font-face data URIs in styles.css, precached with it by sw.js): no Google Fonts request, the 1990 look works offline. -->
+<style>html{background:#070709}.pg-splash{position:fixed;inset:0;background:#070709;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}</style>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="polish.css">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head>
-<body>
+<body data-pg-app="library-reader">
+<div class="pg-splash" data-pg-splash aria-hidden="true">
+  <img src="icons/icon-192.png" alt="" width="96" height="96">
+  <div class="pg-splash-name">Library Reader</div>
+</div>
+<noscript><style>.pg-splash{display:none}</style></noscript>
+
 <header class="top">
   <p class="eyebrow">shop library &mdash; popps&rsquo;s garage</p>
   <h1 class="chrome-text">Library Reader</h1>
@@ -111,6 +120,7 @@
       <button id="bookmark-btn" class="secondary" type="button">Bookmark this page</button>
     </div>
 
+    <div id="reader-skeleton"></div>
     <div id="page-wrap" class="page-wrap">
       <canvas id="page-canvas"></canvas>
       <div id="page-text-layer" class="textLayer"></div>
@@ -189,6 +199,8 @@
 <script src="idb.js"></script>
 <script src="library-search.js"></script>
 <script src="bike-profile.js"></script>
+<script src="polish.js"></script>
+<script src="bike-hero.js"></script>
 <script src="app.js"></script>
 <script>
   if ('serviceWorker' in navigator) {

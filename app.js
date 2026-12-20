@@ -1188,20 +1188,23 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       if (!pdfjsLib) { toast('The PDF engine did not load — reload the app.'); return; }
       closeBook(); /* bumps openToken, invalidating any in-flight open */
       var token = ++openToken;
+      /* Polish skeleton while the PDF loads (guarded; no-op without polish.js). */
+      if (window.PGPolish) PGPolish.skeleton($('reader-skeleton'), 3);
+      showView('reader');
       function stale() { return token !== openToken; }
       var blob;
       try {
         blob = await idb().getPdf(id);
-      } catch (e) { if (!stale()) toast('Could not read the file from this device.'); return; }
+      } catch (e) { if (!stale()) { clearReaderSkeleton(); toast('Could not read the file from this device.'); } return; }
       if (stale()) return; /* a newer open/close won */
-      if (!blob) { toast('The file for "' + book.title + '" is gone — load it again.'); return; }
+      if (!blob) { clearReaderSkeleton(); toast('The file for "' + book.title + '" is gone — load it again.'); return; }
       var buf;
-      try { buf = await blob.arrayBuffer(); } catch (e) { if (!stale()) toast('Could not read the file.'); return; }
+      try { buf = await blob.arrayBuffer(); } catch (e) { if (!stale()) { clearReaderSkeleton(); toast('Could not read the file.'); } return; }
       if (stale()) return;
       var pdf;
       try {
         pdf = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise; // CVE-2024-4367 mitigation
-      } catch (e) { if (!stale()) toast('"' + book.title + '" could not be opened.'); return; }
+      } catch (e) { if (!stale()) { clearReaderSkeleton(); toast('"' + book.title + '" could not be opened.'); } return; }
       if (stale()) {
         /* Losing PDFDocumentProxy must be destroyed, not leaked. */
         try { await pdf.destroy(); } catch (e) { /* already closed */ }
@@ -1219,10 +1222,16 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       $('search-results').innerHTML = '';
       showView('reader');
       await renderPage(currentPage);
+      clearReaderSkeleton();
       startIndexing();
     }
 
+    function clearReaderSkeleton() {
+      if (window.PGPolish) PGPolish.clearSkeleton($('reader-skeleton'));
+    }
+
     function closeBook() {
+      clearReaderSkeleton();
       renderToken++;
       openToken++;  /* any in-flight openBook is now stale */
       indexGen++;   /* any in-flight indexing loop is now stale */
