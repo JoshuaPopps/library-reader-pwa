@@ -1,0 +1,52 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  qc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: PWA sanity checks
+        shell: python
+        run: |
+          import json, os, re, subprocess, sys, pathlib
+          root = pathlib.Path('.')
+          fail = []
+          if not (root/'index.html').exists():
+              fail.append('index.html missing')
+          for mf in root.glob('*.webmanifest'):
+              try: json.loads(mf.read_text())
+              except Exception as e: fail.append(f'{mf}: invalid JSON {e}')
+          for mf in root.glob('manifest*.json'):
+              try: json.loads(mf.read_text())
+              except Exception as e: fail.append(f'{mf}: invalid JSON {e}')
+          for js in root.rglob('*.js'):
+              if 'node_modules' in str(js): continue
+              r = subprocess.run(['node','--check',str(js)], capture_output=True, text=True)
+              if r.returncode: fail.append(f'{js}: JS syntax {r.stderr.strip()[:200]}')
+          for sw in list(root.glob('sw.js')) + list(root.glob('service-worker.js')):
+              text = sw.read_text(errors='ignore')
+              for ref in re.findall(r"""['"](\./[^'"]+|[^'":/][^'"]*\.(?:html|js|css|json|webmanifest|svg|png|webp|jpg))['"]""", text):
+                  p = ref[2:] if ref.startswith('./') else ref
+                  p = p.split('?')[0].split('#')[0]
+                  if p and not (root/p).exists() and '://' not in p:
+                      print(f'::warning::{sw} precache ref not on disk: {ref}')
+          pats = [r'ghp_[A-Za-z0-9]{30,}', r'github_pat_[A-Za-z0-9_]{30,}', r'sk-[A-Za-z0-9]{30,}',
+                  r'AKIA[0-9A-Z]{16}', r'-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----',
+                  r'xox[baprs]-[A-Za-z0-9-]{10,}']
+          for f in root.rglob('*'):
+              if f.is_file() and '.git' not in str(f) and f.suffix in ('.js','.html','.json','.md','.css','.txt','.yml','.yaml'):
+                  t = f.read_text(errors='ignore')
+                  for pat in pats:
+                      if re.search(pat, t): fail.append(f'{f}: possible secret matching {pat[:20]}')
+          for h in root.rglob('*.html'):
+              for url in re.findall(r'(?:src|href)=["\'](https?://[^"\']+)', h.read_text(errors='ignore')):
+                  print(f'::warning::{h} external ref {url[:100]}')
+          if fail:
+              print('\n'.join('FAIL: '+x for x in fail)); sys.exit(1)
+          print('All QC checks passed')
